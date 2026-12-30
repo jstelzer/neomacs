@@ -420,6 +420,10 @@ jobs:
     # advances `macos-latest`.  GitHub's standard macos-15 image is arm64.
     runs-on: macos-15
     timeout-minutes: 180
+    # The Developer ID and notary secrets live in the `release` environment,
+    # so its deployment rules decide which refs may read them.  With no
+    # secrets the environment is empty and the build is ad-hoc signed.
+    environment: release
     env:
       CARGO_TERM_COLOR: always
       RUST_BACKTRACE: 1
@@ -519,6 +523,10 @@ jobs:
     name: build macOS x86_64
     runs-on: macos-15-intel
     timeout-minutes: 180
+    # The Developer ID and notary secrets live in the `release` environment,
+    # so its deployment rules decide which refs may read them.  With no
+    # secrets the environment is empty and the build is ad-hoc signed.
+    environment: release
     env:
       CARGO_TERM_COLOR: always
       RUST_BACKTRACE: 1
