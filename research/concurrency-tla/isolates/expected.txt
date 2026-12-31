@@ -39,3 +39,9 @@ stream-starves-command-loop                  violates liveness
 stream-starves-timer                         violates liveness
 stream-strong-fairness                       pass
 stream-absent                                pass
+patchhook-before-fails                       pass
+patchhook-after-fails                        pass
+patchhook-after-waits                        pass
+patchhook-witness-failed                     violates NoPatchFailed
+patchhook-witness-hook-failed                violates NoPatchHookFailed
+patchhook-control-dishonest-ack              violates AckMatchesEffect

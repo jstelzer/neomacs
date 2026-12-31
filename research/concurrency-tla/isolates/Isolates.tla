@@ -57,15 +57,19 @@ CONSTANTS
     \* An assumption about GNU, not observed beyond the probed waits: a wait
     \* does not end while a timer is due.  The reference does not make it.
     \* TRUE only where a result would otherwise rest on a skipped timer.
-    WaitRunsDueTimers
+    WaitRunsDueTimers,
+    \* Negative control.  FALSE: a proposal the main isolate took up is
+    \* acknowledged as applied whatever its change hooks did.
+    HonestAck
 
 VARIABLES
     wpc,        \* [Tasks -> Nat]: 0 before the task is spawned
     wheap,      \* [Tasks -> [Objects -> value]]: the worker's copies
     wglobal,    \* [Tasks -> value]: the worker's copy of the variable
     base,       \* [Tasks -> Seq(token)]: the snapshot the task holds
-    pstate,     \* [Tasks -> "none" | "pending" | "applying" | "applied" |
-                \*  "rejecting" | "unwound" | "rejected" | "aborting" | "aborted"]
+    pstate,     \* [Tasks -> ...].  On the way: "none", "pending", "applying",
+                \* "published" (text changed), "finished" (hooks returned),
+                \* "rejecting", "unwound", "aborting".  Outcomes, see Settled.
     wlog,       \* what worker code observed; no GNU observer sees this
     midSnap,    \* history: a snapshot was taken in the middle of a run
     results,    \* [Tasks -> Seq(token)]: the value task-await returned
@@ -77,17 +81,20 @@ wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited,
            cut>>
 
 PatchProg(k) == << Op("setbuf", PatchBuf[k]), Op(PatchKind[k], PatchTok[k]) >>
-Settled == {"applied", "rejected", "aborted"}
+\* What a worker can be told.  "applied": the text changed and the hooks
+\* returned.  "hookfailed": the text changed and an after-change hook
+\* failed.  "failed": a before-change hook failed and the text did not
+\* change.  "rejected", "aborted": the revision had moved.
+Settled == {"applied", "hookfailed", "failed", "rejected", "aborted"}
 
 WLive(k) == wpc[k] \in 1..Len(TaskProg[k])
 WDone(k) == wpc[k] > Len(TaskProg[k])
 WCur(k)  == TaskProg[k][wpc[k]]
 WEntry(k, kind, val, aux) == [task |-> k, kind |-> kind, val |-> val, aux |-> aux]
 
-\* The revision stamp: the text is what the task snapshotted.  A real stamp
-\* is a counter and would also refuse text that has changed and changed
-\* back; applying to identical text is harmless, so this admits no more
-\* than the stamp does.
+\* The revision stamp, modelled as: the text is what the task snapshotted.
+\* The ABI's stamp is a counter, and would refuse text that has changed and
+\* changed back.  So this check accepts proposals the ABI would reject.
 Current(k) == base[k] = text[PatchBuf[k]]
 
 IsoInit ==
@@ -265,9 +272,14 @@ MainEdit(th) ==
 PatchBegin(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ InPatch(th)
     /\ PatchRunsHooks
-    /\ pstate[Top(th).id] = "applying"
-    /\ \/ EditBegin(th) \/ EditEnd(th)
-    /\ UNCHANGED wvars
+    /\ \/ /\ pstate[Top(th).id] = "applying"
+          /\ EditBegin(th)
+          /\ UNCHANGED wvars
+       \/ /\ pstate[Top(th).id] = "published"
+          /\ EditEnd(th)
+          /\ pstate' = [pstate EXCEPT ![Top(th).id] = "finished"]
+          /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results,
+                         awaited, cut>>
 
 \* The text becomes what the worker computed from its snapshot.  When the
 \* snapshot is current that is an ordinary append.  If the revision is
@@ -299,9 +311,11 @@ PatchPublish(th) ==
             /\ IF PatchRunsHooks
                THEN /\ open' = OpenInto(AfterHook, Top(th).id)
                     /\ stack' = PushHook(th, 2, AfterHook)
+                    /\ pstate' = [pstate EXCEPT ![k] = "published"]
                ELSE /\ open' = OpenAfter(th)
                     /\ stack' = Advanced(th)
-            /\ UNCHANGED <<binds, pstate>>
+                    /\ pstate' = [pstate EXCEPT ![k] = "finished"]
+            /\ UNCHANGED binds
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, global, curbuf,
                    bufLeak>>
     /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited>>
@@ -314,7 +328,9 @@ MainPop(th) ==
              THEN /\ pstate' = [pstate EXCEPT ![Top(th).id] =
                                   IF @ = "aborting" THEN "aborted"
                                   ELSE IF @ = "unwound" THEN "rejected"
-                                  ELSE "applied"]
+                                  ELSE IF ~HonestAck \/ @ = "finished" THEN "applied"
+                                  ELSE IF @ = "published" THEN "hookfailed"
+                                  ELSE "failed"]
                   /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap,
                                  results, awaited, cut>>
              ELSE UNCHANGED wvars

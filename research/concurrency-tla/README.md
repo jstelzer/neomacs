@@ -15,8 +15,9 @@ Research only. Nothing here is built into Neomacs.
   `docs/neovm-rfc-modular-multithread.md`, laid over the reference.
   `MCIsolate.tla` (one worker), `MCRace.tla` (two workers, a hook that
   waits), `MCLoop.tla` (a command loop that never ends), `MCRetry.tla` (a
-  worker that retries against a buffer that keeps changing) and
-  `MCStream.tla` (a worker that never stops proposing) are its scenarios.
+  worker that retries against a buffer that keeps changing), `MCStream.tla`
+  (a worker that never stops proposing) and `MCPatchHook.tla` (change hooks
+  that fail or wait under a proposal) are its scenarios.
 - `owners/Owners.tla`: policy C of the issue, a single writer per resource:
   a second domain with its own buffer running beside the reference.
   `MCOwners.tla` holds its scenarios.
@@ -145,6 +146,9 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | A worker retries after each rejection, the user keeps changing the buffer | Refines the reference. The proposal can be rejected for ever, under strong fairness for the proposal and for the worker: it is never current when the main isolate is in a wait |
 | Same, a proposal whose revision moved is applied as a delta to the present text | Always applied, and refines the reference. The worker's delta was computed from text that is no longer there |
 | A worker proposes again as soon as its last proposal settles; a wait may not end with a proposal pending | Refines the reference. The command loop never leaves its wait and a due timer never runs, under weak fairness for both. Both hold under strong fairness, and under weak fairness when the worker proposes once |
+| A before-change hook fails under a proposal | The text does not change and the worker is told so ("failed"). Refines the reference |
+| An after-change hook fails under a proposal | The text has changed and the worker is told that the hook failed ("hookfailed"), not that all went well |
+| Either, with the acknowledgment not tied to the outcome (negative control; this was the model until a review caught it) | The worker is told "applied" and the buffer is unchanged |
 | Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
 | Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 
@@ -174,6 +178,9 @@ Three things the refinement alone does not show:
 - An optimistic revision check gives a retrying worker no progress guarantee
   against a buffer that keeps changing. Applying the delta to the present
   text does, at the price of a delta computed from stale text.
+- "Applied" has to mean the text changed and the hooks returned. A proposal
+  can end three other ways once the main isolate has taken it up, and the
+  ABI's `PatchResult` has two cases.
 - Validation and the text change are separate steps, with the before-change
   hooks between them. They must be indivisible to the proposal, or the
   revision must be checked at the text change.
