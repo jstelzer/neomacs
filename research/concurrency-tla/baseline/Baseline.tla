@@ -7,7 +7,8 @@
 (*                                                                         *)
 (* This models contracts, not the evaluator.  A program is a short list of *)
 (* operations on one dynamic variable, a current buffer, buffer text and   *)
-(* mutable objects (a cons cell whose car is set and read).                *)
+(* mutable objects (a cons cell whose car is set and read).  Buffer text is *)
+(* a sequence of tokens with a point.                                      *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
@@ -24,13 +25,16 @@ CONSTANTS
     BeforeHook,     \* Seq(Op): what before-change-functions do
     AfterHook,      \* Seq(Op): what after-change-functions do
     Fallible,       \* timers whose activation may be cut short from outside
+    Recurring,      \* external timers that can come due again and again
+    Trace,          \* FALSE: keep no log, for scenarios that never end
     ThreadProg,     \* [Threads -> Seq(Op)]
     TimerProg,      \* [Timers -> Seq(Op)]
     \* Negative controls.  All FALSE is the reference.
     Preempt,        \* a timer may fire between any two operations
     ShareBindings,  \* a read may see another thread's let-binding
     LeakSetBuffer,  \* a timer's set-buffer outlives the timer
-    CopyObjects     \* a new thread gets copies of the objects, not the objects
+    CopyObjects,    \* a new thread gets copies of the objects, not the objects
+    KeepBindingsOnError  \* a handler runs with the failed form's bindings
 
 None == "none"
 NoHook == <<>>
@@ -49,27 +53,37 @@ VARIABLES
     global,
     curbuf,     \* [Threads -> Buffers]
     text,       \* [Buffers -> Seq(token)]
+    point,      \* [Buffers -> Nat]: how many tokens lie before point
     log,        \* what a user or package could observe, in order
     open,       \* the activation in the middle of a run with no wait in it
     preempted,  \* history: some step ran inside another activation's run
     bufLeak     \* history: a timer left a different current buffer behind
 
 vars == <<stack, running, started, done, armed, arrived, heap, binds, global,
-          curbuf, text, log, open, preempted, bufLeak>>
+          curbuf, text, point, log, open, preempted, bufLeak>>
 
 \* ph is where an edit stands: 0 not begun, 1 before-change hooks run,
 \* 2 text changed.  bindBase is how many bindings the thread had when the
 \* activation began; leaving it by an error unwinds to there.
 Frame(kind, id, prog, buf, bb) ==
     [kind |-> kind, id |-> id, prog |-> prog, pc |-> 1, savedBuf |-> buf,
-     ph |-> 0, bindBase |-> bb]
+     ph |-> 0, bindBase |-> bb, handlers |-> <<>>]
+
+\* Trace off: nothing is logged, so a scenario that loops stays finite.
+Tr(l) == IF Trace THEN l ELSE <<>>
+
+InsertAt(seq, n, x) == SubSeq(seq, 1, n) \o <<x>> \o SubSeq(seq, n + 1, Len(seq))
 
 Depth(th)  == Len(stack[th])
 Top(th)    == stack[th][Depth(th)]
 AtEnd(th)  == Top(th).pc > Len(Top(th).prog)
 CurOp(th)  == Top(th).prog[Top(th).pc]
 Blocking   == {"wait", "yield", "join"}
-Stepwise   == Blocking \cup {"edit"}     \* not done by Exec
+\* "edit" inserts at point and leaves point after it.  "append" inserts at
+\* the end and leaves point where it was, as code under save-excursion
+\* does.  "erase" empties the buffer.
+EditOps    == {"edit", "append", "erase"}
+Stepwise   == Blocking \cup EditOps       \* not done by Exec
 Live(th)   == th \in started \ done
 Holds(th)  == running = th /\ Depth(th) > 0
 
@@ -99,7 +113,11 @@ OpenAfter(th) ==
     LET f == Top(th)
         n == IF f.prog[f.pc].op = "loop" THEN f.prog[f.pc].arg ELSE f.pc + 1
     IN
-    IF f.prog[f.pc].op = "signal" THEN None
+    IF f.prog[f.pc].op = "signal"
+    THEN LET g == IF f.kind = "hook" THEN stack[th][Depth(th) - 1] ELSE f IN
+         IF g.handlers = <<>> THEN None
+         ELSE IF g.prog[g.handlers[Len(g.handlers)].pc].op \in Blocking THEN None
+         ELSE g.id
     ELSE IF n > Len(f.prog) THEN (IF f.kind = "hook" THEN f.id ELSE None)
     ELSE IF f.prog[n].op \in Blocking THEN None
     ELSE f.id
@@ -108,7 +126,16 @@ OpenAfter(th) ==
 Unwound(th, d) ==
     LET f == stack[th][d] IN
     SubSeq(stack[th], 1, d - 1)
-        \o <<[f EXCEPT !.pc = Len(f.prog) + 1, !.ph = 0]>>
+        \o <<[f EXCEPT !.pc = Len(f.prog) + 1, !.ph = 0, !.handlers = <<>>]>>
+
+\* The same, where the activation has a handler: it goes on from there.
+Handled(th, d) ==
+    LET f == stack[th][d]
+        h == f.handlers[Len(f.handlers)]
+    IN
+    SubSeq(stack[th], 1, d - 1)
+        \o <<[f EXCEPT !.pc = h.pc, !.ph = 0,
+                       !.handlers = SubSeq(@, 1, Len(@) - 1)]>>
 
 Init ==
     /\ stack = [t \in Threads |->
@@ -125,6 +152,7 @@ Init ==
     /\ global = GlobalInit
     /\ curbuf = [t \in Threads |-> InitBuffer]
     /\ text = [b \in Buffers |-> <<>>]
+    /\ point = [b \in Buffers |-> 0]
     /\ log = <<>>
     /\ open = None
     /\ preempted = FALSE
@@ -145,31 +173,31 @@ Exec(th) ==
        \/ /\ o = "bind"
           /\ binds' = [binds EXCEPT ![th] = Append(@, [val |-> a, owner |-> th])]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<global, curbuf, text, log, started, armed, heap>>
+          /\ UNCHANGED <<global, curbuf, text, point, log, started, armed, heap>>
        \/ /\ o = "unbind"
           /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, Len(@) - 1)]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<global, curbuf, text, log, started, armed, heap>>
+          /\ UNCHANGED <<global, curbuf, text, point, log, started, armed, heap>>
        \* timer-setq-inside-binding-is-undone-at-exit: setq writes the
        \* innermost binding of the thread it runs on, else the global value.
        \/ /\ o = "set"
           /\ IF binds[th] # <<>>
              THEN /\ binds' = [binds EXCEPT ![th][Len(binds[th])].val = a]
                   /\ global' = global
-                  /\ log' = Append(log, Entry(th, "set", a, "binding"))
+                  /\ log' = Tr(Append(log, Entry(th, "set", a, "binding")))
              ELSE /\ global' = a
                   /\ binds' = binds
-                  /\ log' = Append(log, Entry(th, "set", a, "global"))
+                  /\ log' = Tr(Append(log, Entry(th, "set", a, "global")))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<curbuf, text, started, armed, heap>>
+          /\ UNCHANGED <<curbuf, text, point, started, armed, heap>>
        \/ /\ o = "read"
-          /\ log' = Append(log, Entry(th, "read", Lookup(th).val, Lookup(th).owner))
+          /\ log' = Tr(Append(log, Entry(th, "read", Lookup(th).val, Lookup(th).owner)))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, started, armed, heap>>
+          /\ UNCHANGED <<binds, global, curbuf, text, point, started, armed, heap>>
        \/ /\ o = "setbuf"
           /\ curbuf' = [curbuf EXCEPT ![th] = a]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, text, log, started, armed, heap>>
+          /\ UNCHANGED <<binds, global, text, point, log, started, armed, heap>>
        \* thread-current-buffer-is-thread-local: a new thread starts in its
        \* creator's current buffer, with no bindings.
        \/ /\ o = "spawn"
@@ -179,29 +207,41 @@ Exec(th) ==
                          ![a] = <<Frame("thread", a, ThreadProg[a], curbuf[th], 0)>>]
           /\ curbuf' = [curbuf EXCEPT ![a] = curbuf[th]]
           /\ heap' = [heap EXCEPT ![a] = heap[Space(th)]]
-          /\ UNCHANGED <<binds, global, text, log, armed>>
+          /\ UNCHANGED <<binds, global, text, point, log, armed>>
        \/ /\ o = "arm"
           /\ armed' = armed \cup {a}
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, log, started, heap>>
+          /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, heap>>
        \/ /\ o = "oset"
           /\ heap' = [heap EXCEPT ![Space(th)][a.obj] = a.val]
-          /\ log' = Append(log, Entry(th, "oset", a.val, a.obj))
+          /\ log' = Tr(Append(log, Entry(th, "oset", a.val, a.obj)))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, started, armed>>
+          /\ UNCHANGED <<binds, global, curbuf, text, point, started, armed>>
        \/ /\ o = "oread"
-          /\ log' = Append(log, Entry(th, "oread", heap[Space(th)][a], a))
+          /\ log' = Tr(Append(log, Entry(th, "oread", heap[Space(th)][a], a)))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, started, armed, heap>>
+          /\ UNCHANGED <<binds, global, curbuf, text, point, started, armed, heap>>
        \* Lisp with no effect this model tracks.
        \/ /\ o = "nop"
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, log, started, armed, heap>>
+          /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, armed, heap>>
        \* The command loop: go round again.
        \/ /\ o = "loop"
           /\ stack' = [stack EXCEPT ![th][Depth(th)].pc = a]
-          /\ UNCHANGED <<binds, global, curbuf, text, log, started, armed, heap>>
-       \* An error.  It ends the activation it is raised in.  Raised in a
+          /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, armed, heap>>
+       \* condition-case: from here an error goes to the operation at a.
+       \/ /\ o = "try"
+          /\ stack' = [stack EXCEPT ![th][Depth(th)] =
+                         [@ EXCEPT !.pc = @ + 1,
+                                   !.handlers = Append(@, [pc |-> a,
+                                                           binds |-> Len(binds[th])])]]
+          /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, armed, heap>>
+       \/ /\ o = "endtry"
+          /\ stack' = [stack EXCEPT ![th][Depth(th)] =
+                         [@ EXCEPT !.pc = @ + 1,
+                                   !.handlers = SubSeq(@, 1, Len(@) - 1)]]
+          /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, armed, heap>>
+       \* An error.  With no handler it ends the activation it is raised in.  Raised in a
        \* change hook it ends the code that made the edit, and
        \* before-change-error-prevents-edit, after-change-error-leaves-edit:
        \* the text has changed or not according to which hook it was.
@@ -210,13 +250,19 @@ Exec(th) ==
           /\ LET d == IF Top(th).kind = "hook" THEN Depth(th) - 1 ELSE Depth(th)
                  f == stack[th][d]
              IN
-             /\ stack' = [stack EXCEPT ![th] = Unwound(th, d)]
-             /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, f.bindBase)]
-             /\ log' = Append(log,
+             /\ IF f.handlers = <<>>
+                THEN /\ stack' = [stack EXCEPT ![th] = Unwound(th, d)]
+                     /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, f.bindBase)]
+                \* condition-case-unwinds-inner-binding
+                ELSE /\ stack' = [stack EXCEPT ![th] = Handled(th, d)]
+                     /\ binds' = IF KeepBindingsOnError THEN binds
+                                 ELSE [binds EXCEPT ![th] =
+                                         SubSeq(@, 1, f.handlers[Len(f.handlers)].binds)]
+             /\ log' = Tr(Append(log,
                    Entry(th, IF Top(th).kind # "hook" THEN "error"
                              ELSE IF f.ph = 2 THEN "hook-error"
-                             ELSE "before-error", None, None))
-          /\ UNCHANGED <<global, curbuf, text, started, armed, heap>>
+                             ELSE "before-error", None, None)))
+          /\ UNCHANGED <<global, curbuf, text, point, started, armed, heap>>
     /\ UNCHANGED <<running, done, bufLeak, arrived>>
 
 (***************************************************************************)
@@ -228,7 +274,7 @@ Exec(th) ==
 Editing(th, ph) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ Top(th).kind # "hook"
-    /\ CurOp(th).op = "edit"
+    /\ CurOp(th).op \in EditOps
     /\ Top(th).ph = ph
 
 PushHook(th, ph, prog) ==
@@ -246,13 +292,23 @@ EditBegin(th) ==
     /\ stack' = PushHook(th, 1, BeforeHook)
     /\ open' = OpenInto(BeforeHook, open)
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
-                   curbuf, text, log, preempted, bufLeak>>
+                   curbuf, text, point, log, preempted, bufLeak>>
 
 \* The text changes: from here every reader sees the edit.
 EditPublish(th) ==
     /\ Editing(th, 1)
-    /\ text' = [text EXCEPT ![curbuf[th]] = Append(@, CurOp(th).arg)]
-    /\ log' = Append(log, Entry(th, "edit", CurOp(th).arg, curbuf[th]))
+    /\ LET o == CurOp(th).op
+           a == CurOp(th).arg
+           b == curbuf[th]
+       IN
+       /\ text' = [text EXCEPT ![b] =
+                     IF o = "edit" THEN InsertAt(@, point[b], a)
+                     ELSE IF o = "append" THEN Append(@, a)
+                     ELSE <<>>]
+       /\ point' = [point EXCEPT ![b] =
+                      IF o = "edit" THEN @ + 1 ELSE IF o = "append" THEN @ ELSE 0]
+       /\ log' = Tr(Append(log, Entry(th, IF o = "erase" THEN "erase" ELSE "edit",
+                                      a, b)))
     /\ preempted' = (preempted \/ open \notin {None, Top(th).id})
     /\ open' = OpenInto(AfterHook, Top(th).id)
     /\ stack' = PushHook(th, 2, AfterHook)
@@ -262,19 +318,19 @@ EditPublish(th) ==
 \* The after-change hooks have returned: the edit is complete.
 EditEnd(th) ==
     /\ Editing(th, 2)
-    /\ log' = Append(log, Entry(th, "hook", CurOp(th).arg, curbuf[th]))
+    /\ log' = Tr(Append(log, Entry(th, "hook", CurOp(th).arg, curbuf[th])))
     /\ open' = OpenAfter(th)
     /\ stack' = [stack EXCEPT ![th][Depth(th)] =
                    [@ EXCEPT !.pc = @ + 1, !.ph = 0]]
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
-                   curbuf, text, preempted, bufLeak>>
+                   curbuf, text, point, preempted, bufLeak>>
 
 PopHook(th) ==
     /\ Holds(th) /\ AtEnd(th)
     /\ Top(th).kind = "hook"
     /\ stack' = [stack EXCEPT ![th] = SubSeq(@, 1, Len(@) - 1)]
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
-                   curbuf, text, log, open, preempted, bufLeak>>
+                   curbuf, text, point, log, open, preempted, bufLeak>>
 
 \* A fallible timer's activation ends early, for a reason outside the
 \* model, before it has changed any text.  Nothing is logged.
@@ -286,7 +342,7 @@ Abandon(th) ==
     /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, Top(th).bindBase)]
     /\ open' = None
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, global,
-                   curbuf, text, log, preempted, bufLeak>>
+                   curbuf, text, point, log, preempted, bufLeak>>
 
 (***************************************************************************)
 (* Waits.  timer-in-sit-for, timer-in-sleep-for,                           *)
@@ -303,7 +359,7 @@ FireTimer(th, tm) ==
     /\ stack' = [stack EXCEPT ![th] =
                    Append(@, Frame("timer", tm, TimerProg[tm], curbuf[th],
                                    Len(binds[th])))]
-    /\ UNCHANGED <<running, started, done, binds, global, curbuf, text, log,
+    /\ UNCHANGED <<running, started, done, binds, global, curbuf, text, point, log,
                    open, preempted, bufLeak, arrived, heap>>
 
 \* timer-set-buffer-does-not-leak: the waiting code gets its buffer back.
@@ -314,23 +370,24 @@ PopTimer(th) ==
        /\ curbuf' = [curbuf EXCEPT ![th] = after]
        /\ bufLeak' = (bufLeak \/ after # Top(th).savedBuf)
     /\ stack' = [stack EXCEPT ![th] = SubSeq(@, 1, Len(@) - 1)]
-    /\ UNCHANGED <<running, started, done, armed, binds, global, text, log,
+    /\ UNCHANGED <<running, started, done, armed, binds, global, text, point, log,
                    open, preempted, arrived, heap>>
 
 \* A timer or process output the command did not arrange comes due.  That
 \* is all that happens: it runs at a wait like any other.
 Arrive(tm) ==
-    /\ tm \in External \ arrived
+    /\ tm \in External /\ tm \notin armed
+    /\ tm \in Recurring \/ tm \notin arrived
     /\ armed' = armed \cup {tm}
-    /\ arrived' = arrived \cup {tm}
+    /\ arrived' = IF tm \in Recurring THEN arrived ELSE arrived \cup {tm}
     /\ UNCHANGED <<stack, running, started, done, heap, binds, global, curbuf,
-                   text, log, open, preempted, bufLeak>>
+                   text, point, log, open, preempted, bufLeak>>
 
 FinishWait(th) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ CurOp(th).op = "wait"
     /\ stack' = Advanced(th)
-    /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text,
+    /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text, point,
                    log, open, preempted, bufLeak, arrived, heap>>
 
 (***************************************************************************)
@@ -343,7 +400,7 @@ Yield(th) ==
     /\ CurOp(th).op = "yield"
     /\ running' = None
     /\ stack' = Advanced(th)
-    /\ UNCHANGED <<started, done, armed, binds, global, curbuf, text, log,
+    /\ UNCHANGED <<started, done, armed, binds, global, curbuf, text, point, log,
                    open, preempted, bufLeak, arrived, heap>>
 
 \* Giving up the lock inside a wait or a join, without leaving it.
@@ -352,14 +409,14 @@ Release(th) ==
     /\ CurOp(th).op \in {"wait", "join"}
     /\ \E t \in Threads \ {th} : Live(t)
     /\ running' = None
-    /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text,
+    /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text, point,
                    log, open, preempted, bufLeak, arrived, heap>>
 
 Acquire(th) ==
     /\ running = None
     /\ Live(th)
     /\ running' = th
-    /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text,
+    /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text, point,
                    log, open, preempted, bufLeak, arrived, heap>>
 
 FinishJoin(th) ==
@@ -367,7 +424,7 @@ FinishJoin(th) ==
     /\ CurOp(th).op = "join"
     /\ CurOp(th).arg \in done
     /\ stack' = Advanced(th)
-    /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text,
+    /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text, point,
                    log, open, preempted, bufLeak, arrived, heap>>
 
 EndThread(th) ==
@@ -376,7 +433,7 @@ EndThread(th) ==
     /\ done' = done \cup {th}
     /\ running' = None
     /\ stack' = [stack EXCEPT ![th] = <<>>]
-    /\ UNCHANGED <<started, armed, binds, global, curbuf, text, log, open,
+    /\ UNCHANGED <<started, armed, binds, global, curbuf, text, point, log, open,
                    preempted, bufLeak, arrived, heap>>
 
 Finished ==
@@ -413,12 +470,18 @@ ThreadBindingIsolation ==
 \* The main thread's first observable step precedes every other thread's.
 MainRunsFirst == log # <<>> => log[1].thread = MainThread
 
-EditsOf(b) ==
-    LET es == SelectSeq(log, LAMBDA e : e.kind = "edit" /\ e.aux = b)
-    IN  [i \in 1..Len(es) |-> es[i].val]
-
-\* Buffer text is exactly the logged edits, in order.
-EditsNotLost == \A b \in Buffers : text[b] = EditsOf(b)
+\* The buffer holds every edit logged since it was last emptied, each
+\* once, in some order.
+EditsNotLost ==
+    Trace =>
+    \A b \in Buffers :
+        LET es   == SelectSeq(log, LAMBDA e : e.kind \in {"edit", "erase"} /\ e.aux = b)
+            wipe == {i \in 1..Len(es) : es[i].kind = "erase"}
+            from == IF wipe = {} THEN 0
+                    ELSE CHOOSE i \in wipe : \A j \in wipe : j <= i
+        IN  /\ Len(text[b]) = Len(es) - from
+            /\ {text[b][i] : i \in 1..Len(text[b])}
+                 = {es[i].val : i \in (from + 1)..Len(es)}
 
 \* Every edit in the log has had its after-change hooks run to the end,
 \* or has them running now, or had them end in an error.
@@ -427,7 +490,8 @@ InHooks ==
     Cardinality({x \in UNION {{<<t, i>> : i \in 1..Len(stack[t])} : t \in Threads} :
                     stack[x[1]][x[2]].ph = 2})
 HooksAccounted ==
-    Count("edit") = Count("hook") + Count("hook-error") + InHooks
+    Trace =>
+    Count("edit") + Count("erase") = Count("hook") + Count("hook-error") + InHooks
 
 \* A read of an object returns the last value anyone stored in it.
 ObjectReadsSeeLastWrite ==

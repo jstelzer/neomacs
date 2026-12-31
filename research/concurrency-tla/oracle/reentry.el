@@ -279,4 +279,17 @@
     (push 'after log)
     (reverse log)))
 
+;; condition-case: the handler runs with the bindings made inside the
+;; protected form undone, and the code after it goes on.
+(probe "condition-case-unwinds-inner-binding"
+  (progn
+    (setq probe-v 'global)
+    (let ((probe-v 'outer) log)
+      (push (condition-case nil
+                (let ((probe-v 'inner)) (error "boom"))
+              (error probe-v))
+            log)
+      (push probe-v log)
+      (reverse log))))
+
 (probe "emacs-version" emacs-version)

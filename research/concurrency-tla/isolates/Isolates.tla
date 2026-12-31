@@ -20,6 +20,7 @@ CONSTANTS
     TaskProg,       \* [Tasks -> Seq(Op)]: snap, submit, oset, oread, read
     PatchBuf,       \* [Tasks -> Buffers]: the buffer a task snapshots and patches
     PatchTok,       \* [Tasks -> token]: what its patch appends
+    PatchKind,      \* [Tasks -> "append" | "erase"]: what its patch does
     \* The ABI says a patch carries expected_revision and is rejected when
     \* the target has moved on.  FALSE is a negative control.
     CheckVersion,
@@ -49,14 +50,22 @@ CONSTANTS
     \* Not in the RFC.  TRUE: a task's buffer snapshot is taken in the same
     \* step that copies its Lisp values, so the two are one moment of the
     \* parent.  This is the fork cut a copy-on-write lineage would want.
-    SnapAtSpawn
+    SnapAtSpawn,
+    \* Not in the RFC.  TRUE: a proposal whose revision has moved is not
+    \* rejected; the main isolate applies its delta to the text as it now is.
+    RebaseOnReject,
+    \* An assumption about GNU, not observed beyond the probed waits: a wait
+    \* does not end while a timer is due.  The reference does not make it.
+    \* TRUE only where a result would otherwise rest on a skipped timer.
+    WaitRunsDueTimers
 
 VARIABLES
     wpc,        \* [Tasks -> Nat]: 0 before the task is spawned
     wheap,      \* [Tasks -> [Objects -> value]]: the worker's copies
     wglobal,    \* [Tasks -> value]: the worker's copy of the variable
     base,       \* [Tasks -> Seq(token)]: the snapshot the task holds
-    pstate,     \* [Tasks -> "none" | "pending" | "applying" | "applied" | "rejected"]
+    pstate,     \* [Tasks -> "none" | "pending" | "applying" | "applied" |
+                \*  "rejecting" | "unwound" | "rejected" | "aborting" | "aborted"]
     wlog,       \* what worker code observed; no GNU observer sees this
     midSnap,    \* history: a snapshot was taken in the middle of a run
     results,    \* [Tasks -> Seq(token)]: the value task-await returned
@@ -67,15 +76,19 @@ VARIABLES
 wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited,
            cut>>
 
-PatchProg(k) == << Op("setbuf", PatchBuf[k]), Op("edit", PatchTok[k]) >>
+PatchProg(k) == << Op("setbuf", PatchBuf[k]), Op(PatchKind[k], PatchTok[k]) >>
+Settled == {"applied", "rejected", "aborted"}
 
 WLive(k) == wpc[k] \in 1..Len(TaskProg[k])
 WDone(k) == wpc[k] > Len(TaskProg[k])
 WCur(k)  == TaskProg[k][wpc[k]]
 WEntry(k, kind, val, aux) == [task |-> k, kind |-> kind, val |-> val, aux |-> aux]
 
-\* The revision stamp.  Text only grows here, so its length is a revision.
-Current(k) == Len(base[k]) = Len(text[PatchBuf[k]])
+\* The revision stamp: the text is what the task snapshotted.  A real stamp
+\* is a counter and would also refuse text that has changed and changed
+\* back; applying to identical text is harmless, so this admits no more
+\* than the stamp does.
+Current(k) == base[k] = text[PatchBuf[k]]
 
 IsoInit ==
     /\ Init
@@ -133,10 +146,25 @@ WSubmit(k) ==
 WResume(k) ==
     /\ SyncSubmit
     /\ WLive(k) /\ WCur(k).op = "submit"
-    /\ pstate[k] \in {"applied", "rejected", "aborted"}
+    /\ pstate[k] \in Settled
     /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
     /\ UNCHANGED <<wheap, wglobal, base, pstate, wlog, midSnap, results, awaited, cut>>
     /\ UNCHANGED vars
+
+\* "retry" a: after a rejection, start again from operation a; otherwise go
+\* on.  "again" a: start again from a whatever the outcome.
+WRetry(k) ==
+    /\ WLive(k) /\ WCur(k).op \in {"retry", "again"}
+    /\ pstate[k] \in Settled
+    /\ IF WCur(k).op = "again" \/ pstate[k] # "applied"
+       THEN /\ wpc' = [wpc EXCEPT ![k] = WCur(k).arg]
+            /\ pstate' = [pstate EXCEPT ![k] = "none"]
+       ELSE /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
+            /\ pstate' = pstate
+    /\ UNCHANGED <<wheap, wglobal, base, wlog, midSnap, results, awaited, cut>>
+    /\ UNCHANGED vars
+
+WorkerAct(k) == WStep(k) \/ WSubmit(k) \/ WResume(k) \/ WRetry(k)
 
 -----------------------------------------------------------------------------
 (* The main isolate: the Baseline's own steps, plus proposals. *)
@@ -159,6 +187,7 @@ TextMoved == [k \in Tasks |-> IF cut[k] = "moved" THEN "stale" ELSE cut[k]]
 \* of the variable: it has its own specpdl, so no let-binding crosses.
 MainExec(th) ==
     /\ Holds(th) /\ ~AtEnd(th)
+    /\ ~(InPatch(th) /\ pstate[Top(th).id] = "rejecting")
     /\ Exec(th)
     /\ IF CurOp(th).op = "nop"
        THEN IF CurOp(th).arg \in Tasks
@@ -185,26 +214,42 @@ BeginApply(th, k) ==
     /\ pstate[k] = "pending"
     /\ ApplyAtSafepoint \/ CurOp(th).op = "wait"
     /\ CallbacksAllowed(th)
-    /\ ~CheckVersion \/ Current(k)
+    /\ ~CheckVersion \/ Current(k) \/ RebaseOnReject
     /\ pstate' = [pstate EXCEPT ![k] = "applying"]
     /\ stack' = [stack EXCEPT ![th] =
                    Append(@, Frame("timer", k, PatchProg(k), curbuf[th],
                                    Len(binds[th])))]
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
-                   curbuf, text, log, open, preempted, bufLeak>>
+                   curbuf, text, point, log, open, preempted, bufLeak>>
     /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited, cut>>
 
-Reject(th, k) ==
+\* The main isolate takes up a proposal whose revision has moved, and
+\* drops it.  To GNU Lisp that is a callback that ran and did nothing.
+BeginReject(th, k) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ pstate[k] = "pending"
     /\ ApplyAtSafepoint \/ CurOp(th).op = "wait"
     /\ CallbacksAllowed(th)
-    /\ CheckVersion /\ ~Current(k)
-    /\ pstate' = [pstate EXCEPT ![k] = "rejected"]
+    /\ CheckVersion /\ ~Current(k) /\ ~RebaseOnReject
+    /\ pstate' = [pstate EXCEPT ![k] = "rejecting"]
+    /\ stack' = [stack EXCEPT ![th] =
+                   Append(@, Frame("timer", k, PatchProg(k), curbuf[th],
+                                   Len(binds[th])))]
+    /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
+                   curbuf, text, point, log, open, preempted, bufLeak>>
     /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited, cut>>
-    /\ UNCHANGED vars
 
-Settle(k) == \E th \in Threads : BeginApply(th, k) \/ Reject(th, k)
+RejectUnwind(th) ==
+    /\ Holds(th) /\ ~AtEnd(th) /\ InPatch(th)
+    /\ pstate[Top(th).id] = "rejecting"
+    /\ stack' = [stack EXCEPT ![th] = Unwound(th, Depth(th))]
+    /\ open' = None
+    /\ pstate' = [pstate EXCEPT ![Top(th).id] = "unwound"]
+    /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
+                   curbuf, text, point, log, preempted, bufLeak>>
+    /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited, cut>>
+
+Settle(k) == \E th \in Threads : BeginApply(th, k) \/ BeginReject(th, k)
 
 \* An edit by ordinary Lisp on the main isolate: the Baseline's steps.
 MainEdit(th) ==
@@ -220,6 +265,7 @@ MainEdit(th) ==
 PatchBegin(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ InPatch(th)
     /\ PatchRunsHooks
+    /\ pstate[Top(th).id] = "applying"
     /\ \/ EditBegin(th) \/ EditEnd(th)
     /\ UNCHANGED wvars
 
@@ -228,20 +274,26 @@ PatchBegin(th) ==
 \* checked here and has moved, the proposal is dropped with no change.
 PatchPublish(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ InPatch(th)
-    /\ CurOp(th).op = "edit"
+    /\ CurOp(th).op \in EditOps
+    /\ pstate[Top(th).id] = "applying"
     /\ Top(th).ph = IF PatchRunsHooks THEN 1 ELSE 0
-    /\ LET k == Top(th).id
-           a == CurOp(th).arg
-           b == curbuf[th]
+    /\ LET k   == Top(th).id
+           o   == CurOp(th).op
+           a   == CurOp(th).arg
+           b   == curbuf[th]
+           src == IF RebaseOnReject THEN text[b] ELSE base[k]
+           new == IF o = "erase" THEN <<>> ELSE Append(src, a)
        IN
-       IF ValidateAtPublish /\ ~Current(k)
+       IF ValidateAtPublish /\ ~Current(k) /\ ~RebaseOnReject
        THEN /\ stack' = [stack EXCEPT ![th] = Unwound(th, Depth(th))]
             /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, Top(th).bindBase)]
             /\ open' = None
             /\ pstate' = [pstate EXCEPT ![k] = "aborting"]
-            /\ UNCHANGED <<text, log, preempted, cut>>
-       ELSE /\ text' = [text EXCEPT ![b] = Append(base[k], a)]
-            /\ log' = Append(log, Entry(th, "edit", a, b))
+            /\ UNCHANGED <<text, point, log, preempted, cut>>
+       ELSE /\ text' = [text EXCEPT ![b] = new]
+            /\ point' = [point EXCEPT ![b] = IF @ > Len(new) THEN Len(new) ELSE @]
+            /\ log' = Tr(Append(log, Entry(th, IF o = "erase" THEN "erase"
+                                               ELSE "edit", a, b)))
             /\ preempted' = (preempted \/ open \notin {None, Top(th).id})
             /\ cut' = TextMoved
             /\ IF PatchRunsHooks
@@ -260,7 +312,9 @@ MainPop(th) ==
        \/ /\ PopTimer(th)
           /\ IF InPatch(th)
              THEN /\ pstate' = [pstate EXCEPT ![Top(th).id] =
-                                  IF @ = "aborting" THEN "aborted" ELSE "applied"]
+                                  IF @ = "aborting" THEN "aborted"
+                                  ELSE IF @ = "unwound" THEN "rejected"
+                                  ELSE "applied"]
                   /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap,
                                  results, awaited, cut>>
              ELSE UNCHANGED wvars
@@ -278,6 +332,7 @@ MainFinishWait(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ CurOp(th).op = "wait"
     /\ WaitDrains =>
           ~(CallbacksAllowed(th) /\ \E k \in Tasks : pstate[k] = "pending")
+    /\ WaitRunsDueTimers => ~(CallbacksAllowed(th) /\ armed # {})
     /\ FinishWait(th)
     /\ IF CurOp(th).arg = None
        THEN UNCHANGED wvars
@@ -298,13 +353,14 @@ IsoNext ==
           \/ MainExec(th) \/ MainPop(th) \/ MainFinishWait(th)
           \/ MainEdit(th) \/ PatchBegin(th) \/ PatchPublish(th)
           \/ \E tm \in Timers : MainFire(th, tm)
-          \/ \E k \in Tasks : BeginApply(th, k) \/ Reject(th, k)
+          \/ \E k \in Tasks : BeginApply(th, k) \/ BeginReject(th, k)
+          \/ RejectUnwind(th)
           \/ /\ \/ Yield(th) \/ Release(th) \/ Acquire(th)
                 \/ FinishJoin(th) \/ EndThread(th)
                 \/ Abandon(th) /\ ~InPatch(th)
              /\ UNCHANGED wvars
     \/ \E tm \in Timers : Arrive(tm) /\ UNCHANGED wvars
-    \/ \E k \in Tasks : WStep(k) \/ WSubmit(k) \/ WResume(k)
+    \/ \E k \in Tasks : WorkerAct(k)
     \/ IsoFinished
 
 IsoSpec == IsoInit /\ [][IsoNext]_<<vars, wvars>>
@@ -320,22 +376,40 @@ WeakSettleSpec ==
 StrongSettleSpec ==
     FairIsoSpec /\ \A k \in Tasks : SF_<<vars, wvars>>(Settle(k))
 
+\* A worker that can step again and again does step.  It needs the strong
+\* form because a snapshot can be taken only while the main isolate is
+\* between runs of Lisp.
+FairWorkers == \A k \in Tasks : SF_<<vars, wvars>>(WorkerAct(k))
+WorkerSpec == FairIsoSpec /\ FairWorkers
+RetrySpec  == StrongSettleSpec /\ FairWorkers
+
+\* Fairness for the main isolate leaving a wait and for each timer.
+LeaveWait  == \E th \in Threads : MainFinishWait(th)
+RunTimer(tm) == \E th \in Threads : MainFire(th, tm)
+LoopWeakSpec ==
+    WorkerSpec /\ WF_<<vars, wvars>>(LeaveWait)
+               /\ \A tm \in Timers : WF_<<vars, wvars>>(RunTimer(tm))
+LoopStrongSpec ==
+    WorkerSpec /\ SF_<<vars, wvars>>(LeaveWait)
+               /\ \A tm \in Timers : SF_<<vars, wvars>>(RunTimer(tm))
+
 -----------------------------------------------------------------------------
 (***************************************************************************)
 (* The compatibility claim.  What the main isolate does, seen without the  *)
 (* workers, is something the serialized reference does: a proposal is to   *)
 (* GNU Lisp an external callback (process output, say) that came due when  *)
-(* it was submitted and ran inside a wait.  A rejected one came due and    *)
-(* never ran.                                                              *)
+(* it was submitted and ran inside a wait.  A rejected one ran and was cut  *)
+(* short before it did anything.  A task that retries is a callback that   *)
+(* comes due again.                                                        *)
 (***************************************************************************)
 B == INSTANCE Baseline WITH
         Timers    <- Timers \cup Tasks,
         External  <- External \cup Tasks,
         Fallible  <- Fallible \cup Tasks,
+        Recurring <- Recurring \cup Tasks,
         TimerProg <- [x \in Timers \cup Tasks |->
                         IF x \in Tasks THEN PatchProg(x) ELSE TimerProg[x]],
-        armed     <- armed \cup {k \in Tasks : pstate[k] \in {"pending", "rejected"}},
-        arrived   <- arrived \cup {k \in Tasks : pstate[k] # "none"}
+        armed     <- armed \cup {k \in Tasks : pstate[k] = "pending"}
 
 RefinesBaseline == B!Spec
 
@@ -344,15 +418,21 @@ SnapshotsConsistent == ~midSnap
 
 \* When task-await has returned, the task's proposal is no longer in doubt.
 AwaitedTaskSettled ==
-    \A k \in awaited : pstate[k] \notin {"pending", "applying", "aborting"}
+    \A k \in awaited : pstate[k] \in Settled \cup {"none"}
 
 \* Refinement is a safety property and the reference lets a wait skip what
 \* is due, so it holds of a main isolate that never applies anything.  This
 \* is the property that does not.
 Settles ==
     \A k \in Tasks :
-        (pstate[k] = "pending") ~>
-            (pstate[k] \in {"applied", "rejected", "aborted"})
+        (pstate[k] = "pending") ~> (pstate[k] \in Settled)
+
+\* A task that keeps trying gets its change in.
+EventuallyApplied ==
+    \A k \in Tasks : (wpc[k] > 0) ~> (pstate[k] = "applied")
+
+\* Timers that are due run.
+TimersRun == \A tm \in Timers : (tm \in armed) ~> (tm \notin armed)
 
 \* What a task starts from is one moment of its parent: there was a state
 \* of the main isolate with both the Lisp values the task was given and the

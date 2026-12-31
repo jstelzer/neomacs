@@ -18,5 +18,6 @@ MCThreadProg ==
 MCTimerProg == [t \in MCTimers |-> <<>>]
 MCTaskProg  == [k \in MCTasks |-> << Op("snap", None), Op("submit", None) >>]
 MCPatchBuf  == [k \in MCTasks |-> "b1"]
+MCPatchKind == [k \in MCTasks |-> "append"]
 MCPatchTok  == [k \in MCTasks |-> IF k = "w1" THEN "W1" ELSE "W2"]
 =============================================================================

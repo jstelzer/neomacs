@@ -32,6 +32,7 @@ MCTaskProg ==
 
 MCPatchBuf == [k \in MCTasks |-> "b1"]
 MCPatchTok == [k \in MCTasks |-> "W"]
+MCPatchKind == [k \in MCTasks |-> "append"]
 
 \* Witnesses: each must be VIOLATED.
 NoPatchApplied  == pstate["w1"] # "applied"
@@ -50,9 +51,9 @@ NoStaleGlobal ==
         ~(wlog[i].kind = "read" /\ wlog[i].val # wlog[i].aux)
 
 \* No GNU Lisp runs between the command's edits "b" and "c", so none can
-\* see text that ends in "b".  The value task-await returns must not have
-\* been computed from such text.
+\* see text with "b" in it and no "c".  The value task-await returns must
+\* not have been computed from such text.
+Has(r, x) == \E i \in 1..Len(r) : r[i] = x
 ResultsNotTorn ==
-    \A k \in awaited :
-        LET r == results[k] IN Len(r) = 0 \/ r[Len(r)] # "b"
+    \A k \in awaited : Has(results[k], "b") => Has(results[k], "c")
 =============================================================================

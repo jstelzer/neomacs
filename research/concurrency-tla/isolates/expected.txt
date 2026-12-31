@@ -20,6 +20,7 @@ open-queued-submit-await-not-a-wait-unsettled violates AwaitedTaskSettled
 cut-two-moments                              violates CoherentCut
 cut-at-spawn                                 pass
 cut-at-spawn-never-applies                   pass
+rebase-refines                               pass
 race-validate-at-begin-only                  violates EditsNotLost
 race-validate-at-begin-only-refinement       violates refinement
 race-validate-at-begin-only-no-reentry       pass
@@ -30,3 +31,11 @@ loop-waits-do-not-drain-refinement           pass
 loop-waits-do-not-drain                      violates liveness
 loop-waits-do-not-drain-weak-fairness        violates liveness
 loop-waits-do-not-drain-strong-fairness      pass
+retry-refinement                             pass
+retry-never-applied                          violates liveness
+retry-rebase                                 pass
+stream-refinement                            pass
+stream-starves-command-loop                  violates liveness
+stream-starves-timer                         violates liveness
+stream-strong-fairness                       pass
+stream-absent                                pass

@@ -9,12 +9,14 @@ Research only. Nothing here is built into Neomacs.
   (`macos-ns`), `reentry.neo.out` is Neomacs at `1e423c3031`.
 - `baseline/Baseline.tla`: the serialized reference. Each rule names the probe
   it rests on.
-- `baseline/MCTimer.tla`, `MCThreads.tla`, `MCObject.tla`, `MCHook.tla`: four
-  scenarios.
+- `baseline/MCTimer.tla`, `MCThreads.tla`, `MCObject.tla`, `MCHook.tla`,
+  `MCError.tla`: five scenarios.
 - `isolates/Isolates.tla`: the isolate-and-proposal design of
   `docs/neovm-rfc-modular-multithread.md`, laid over the reference.
   `MCIsolate.tla` (one worker), `MCRace.tla` (two workers, a hook that
-  waits) and `MCLoop.tla` (a command loop that never ends) are its scenarios.
+  waits), `MCLoop.tla` (a command loop that never ends), `MCRetry.tla` (a
+  worker that retries against a buffer that keeps changing) and
+  `MCStream.tla` (a worker that never stops proposing) are its scenarios.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
   give.
 
@@ -67,6 +69,11 @@ Observed on the oracle:
   can edit the buffer between the before-change hook and the text change.
   Both edits are then in the buffer.
 - An error in a timer ends the timer and not the code waiting on it.
+- `condition-case`: the handler runs with the bindings made inside the
+  protected form undone, and the code after it goes on.
+- Text has positions. An insert at point leaves point after it; an insert at
+  the end under `save-excursion` leaves point where it was, so the probe's
+  `"axT"` comes out as in GNU: the command's token before the timer's.
 - The thread probes that used sleeps now use a handshake or a bounded loop
   whose only yield is the call under test. The timer probes still rely on a
   timer set for time 0 being due within a 50 ms wait.
@@ -86,10 +93,9 @@ Assumed, not observed:
   the model allows both, so it admits more behaviours than GNU has.
 - A process filter is treated as a timer. No separate filter scenario yet.
 
-Not modelled: where in the buffer an edit lands (text is a sequence that
-only grows at the end; the oracle's `"axT"` is `T` then `a` here), that GNU
-sets a hook variable to nil after its function fails, quit, `condition-case`
-and `unwind-protect` (an error ends the whole activation), mutexes and condition
+Not modelled: markers other than point, deletion other than emptying the
+buffer, narrowing, that GNU sets a hook variable to nil after its function
+fails, quit, `unwind-protect`, a handler inside a hook or a timer, mutexes and condition
 variables, more than one variable, buffer-local variables, `eq` on objects
 (the model has stored values, not identities), redisplay, GC.
 
@@ -133,6 +139,9 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | Revision checked only when a proposal is taken up, before-change hook waits, two workers | The second proposal is applied inside the first one's hook; the first then overwrites it. An edit is lost; not a refinement |
 | Same, revision checked again when the text is changed | The first proposal is dropped with no change. Refines the reference |
 | Same as the lost-edit row, no hook that waits | No loss: nothing can run between validation and the text change |
+| A worker retries after each rejection, the user keeps changing the buffer | Refines the reference. The proposal can be rejected for ever, under strong fairness for the proposal and for the worker: it is never current when the main isolate is in a wait |
+| Same, a proposal whose revision moved is applied as a delta to the present text | Always applied, and refines the reference. The worker's delta was computed from text that is no longer there |
+| A worker proposes again as soon as its last proposal settles; a wait may not end with a proposal pending | Refines the reference. The command loop never leaves its wait and a due timer never runs, under weak fairness for both. Both hold under strong fairness, and under weak fairness when the worker proposes once |
 | Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
 | Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 
@@ -155,6 +164,13 @@ Three things the refinement alone does not show:
   enabled again and again but not continuously: weak fairness does not
   settle it, strong fairness does. The rule that a wait does not end with a
   proposal pending needs neither.
+- The drain rule that makes proposals settle is also what lets a stream of
+  them hold a wait open. The model shows the two pull against each other; it
+  does not choose a bound (drain what was pending when the wait began, a
+  count, a time budget).
+- An optimistic revision check gives a retrying worker no progress guarantee
+  against a buffer that keeps changing. Applying the delta to the present
+  text does, at the price of a delta computed from stale text.
 - Validation and the text change are separate steps, with the before-change
   hooks between them. They must be indivisible to the proposal, or the
   revision must be checked at the text change.
@@ -173,8 +189,9 @@ starts from is one moment of its parent. Candidate G itself is not modelled.
 
 Limits of this model:
 
-- A patch is "append one token to the snapshot". Real deltas, point, markers,
-  text properties and narrowing are not modelled.
+- A patch is "the snapshot with one token appended" or "empty the buffer".
+  A patch does not move point. Real deltas, markers, text properties and
+  narrowing are not modelled.
 - The value `task-await` returns is the worker's snapshot, nothing else.
 - A task the main isolate never awaits is not in the scenario. Its proposal
   settles only if the main isolate reaches another wait.
@@ -183,12 +200,17 @@ Limits of this model:
   describes is not modelled.
 - The reference itself still lets a wait skip a due timer. Tightening it
   needs a probe for when GNU runs a due timer and when it does not.
-- `Settles` says nothing about how long a proposal waits. With the drain
-  rule a wait can be held open by a stream of proposals; whether timers and
-  input are then starved is not checked.
-- The looping command loop makes no edits, so a proposal there is never
-  stale. Rebase and retry against a buffer the user keeps editing is where a
-  proposal could be rejected for ever, and it is not modelled.
+- `Settles` says nothing about how long a proposal waits.
+- The timer result in `MCStream` assumes a wait does not end while a timer is
+  due. That is not observed beyond the probed waits and the reference does
+  not make it; without it the timer is skipped whether or not there is a
+  stream, which shows nothing.
+- In `MCRetry` and `MCStream` the log is off so the state stays finite; the
+  log-based invariants say nothing there. The retry scenario's buffer goes
+  empty, one token, empty; the stream's patch empties the buffer.
+- The revision is modelled as equality of text with the snapshot. Text that
+  changes and changes back counts as current, which a counter would refuse.
+- No remedy for the stream is modelled, and no bound on rebasing.
 - An after-change hook that waits during a patch is not in a scenario.
 - Every statement about GNU here rests on the named probes, one run each on
   one build (`macos-ns`), except the thread order, which was run twelve times.

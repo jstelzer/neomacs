@@ -26,4 +26,5 @@ before-change-error-prevents-edit (signalled "" nil)
 after-change-hook-wait-runs-timer ((before hook-start timer hook-end after) "x")
 before-change-hook-wait-timer-edit (t "axT")
 timer-error-is-contained (before timer-start after)
+condition-case-unwinds-inner-binding (outer outer)
 emacs-version "31.1"

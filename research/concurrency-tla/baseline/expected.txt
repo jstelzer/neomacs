@@ -23,3 +23,8 @@ hook-witness-before-hook-prevents-edit violates NoEditPreventedByHook
 hook-witness-timer-inside-after-hook violates NoTimerInsideAfterHook
 hook-witness-timer-edit-before-publish violates NoTimerEditBeforePublish
 hook-witness-timer-error-contained   violates NoTimerErrorContained
+hook-witness-edit-before-timers-append violates NoEditBeforeTimersAppend
+error-reference-failing-hook           pass
+error-reference-no-failure             pass
+error-witness-handler-continues        violates NoHandlerContinues
+error-control-keep-bindings            violates HandlerRestoresBindings
