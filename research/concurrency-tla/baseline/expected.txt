@@ -16,3 +16,10 @@ object-witness-timer-mutation        violates NoTimerMutationSeen
 object-witness-thread-mutation       violates NoThreadMutationSeenBeforeJoin
 object-witness-read-before-thread    violates NoReadBeforeThreadRuns
 object-control-copy                  violates ObjectReadsSeeLastWrite
+hook-reference-waiting-hooks         pass
+hook-reference-failing-after-hook    pass
+hook-witness-failed-hook-leaves-edit violates NoEditLeftByFailedHook
+hook-witness-before-hook-prevents-edit violates NoEditPreventedByHook
+hook-witness-timer-inside-after-hook violates NoTimerInsideAfterHook
+hook-witness-timer-edit-before-publish violates NoTimerEditBeforePublish
+hook-witness-timer-error-contained   violates NoTimerErrorContained

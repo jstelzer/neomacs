@@ -123,14 +123,19 @@
       (push 'main-3 log)
       (reverse log))))
 
+;; The only place the main thread gives up the lock here is sit-for, and it
+;; keeps calling it until the thread has run or 200 calls have gone by.  The
+;; last element says whether the thread ran before the bound.
 (probe "thread-runs-in-sit-for"
-  (let (log)
+  (let (log (n 0))
     (let ((th (make-thread (lambda () (push 'thread log)))))
       (push 'before log)
-      (sit-for 0.05)
+      (while (and (not (memq 'thread log)) (< n 200))
+        (sit-for 0.01)
+        (setq n (1+ n)))
       (push 'after log)
       (thread-join th)
-      (reverse log))))
+      (list (reverse log) (< n 200)))))
 
 (probe "thread-does-not-inherit-dynamic-binding"
   (let (seen)
@@ -138,15 +143,20 @@
       (thread-join (make-thread (lambda () (setq seen probe-v)))))
     seen))
 
+;; Handshake: the main thread reads only once the other thread has said it
+;; is inside its let, and that thread stays there until released.
 (probe "thread-let-binding-is-thread-local"
-  (let (seen (m (make-mutex)) )
+  (let (seen inside release)
     (setq probe-v 'global)
-    (let ((th (make-thread (lambda () (let ((probe-v 'thread)) (thread-yield) (sleep-for 0.05))))))
-      (thread-yield)
-      (sleep-for 0.01)
+    (let ((th (make-thread (lambda ()
+                             (let ((probe-v 'thread))
+                               (setq inside probe-v)
+                               (while (not release) (thread-yield)))))))
+      (while (not inside) (thread-yield))
       (setq seen probe-v)
+      (setq release t)
       (thread-join th)
-      seen)))
+      (list inside seen))))
 
 (probe "thread-setq-of-global-is-shared"
   (progn
@@ -201,10 +211,72 @@
 ;; A thread's mutation is visible to the main thread at its next read, with
 ;; no join in between.
 (probe "thread-mutation-visible-after-yield"
-  (let* ((cell (list 1)) (before (car cell)))
-    (make-thread (lambda () (setcar cell 2)))
-    (thread-yield)
-    (sleep-for 0.05)
+  (let* ((cell (list 1)) (before (car cell)) done)
+    (make-thread (lambda () (setcar cell 2) (setq done t)))
+    (while (not done) (thread-yield))
     (list before (car cell))))
+
+;; Change hooks.  An error in after-change-functions leaves the edit in the
+;; buffer and ends the code that made it.
+(probe "after-change-error-leaves-edit"
+  (with-temp-buffer
+    (let* ((after-change-functions (list (lambda (&rest _) (error "boom"))))
+           (r (condition-case nil (progn (insert "x") 'completed)
+                (error 'signalled))))
+      (list r (buffer-string) after-change-functions))))
+
+;; An error in before-change-functions comes before the edit.
+(probe "before-change-error-prevents-edit"
+  (with-temp-buffer
+    (let* ((before-change-functions (list (lambda (&rest _) (error "boom"))))
+           (r (condition-case nil (progn (insert "x") 'completed)
+                (error 'signalled))))
+      (list r (buffer-string) before-change-functions))))
+
+;; A hook that waits lets a timer run inside the edit.
+(probe "after-change-hook-wait-runs-timer"
+  (with-temp-buffer
+    (let (log (n 0))
+      (run-at-time 0 nil (lambda () (push 'timer log)))
+      (add-hook 'after-change-functions
+                (lambda (&rest _)
+                  (push 'hook-start log)
+                  (while (and (not (memq 'timer log)) (< n 200))
+                    (sit-for 0.01) (setq n (1+ n)))
+                  (push 'hook-end log))
+                nil t)
+      (push 'before log)
+      (insert "x")
+      (push 'after log)
+      (list (reverse log) (buffer-string)))))
+
+;; A before-change hook that waits lets a timer edit the buffer between the
+;; hook and the edit it announces.  Both edits survive.
+(probe "before-change-hook-wait-timer-edit"
+  (with-temp-buffer
+    (let ((buf (current-buffer)) fired (n 0))
+      (insert "a")
+      (run-at-time 0 nil (lambda ()
+                           (with-current-buffer buf
+                             (save-excursion (goto-char (point-max)) (insert "T")))
+                           (setq fired t)))
+      (add-hook 'before-change-functions
+                (lambda (&rest _)
+                  (while (and (not fired) (< n 200))
+                    (sit-for 0.01) (setq n (1+ n))))
+                nil t)
+      (insert "x")
+      (list fired (buffer-string)))))
+
+;; An error in a timer ends the timer, not the command waiting on it.
+(probe "timer-error-is-contained"
+  (let (log (n 0))
+    (run-at-time 0 nil (lambda () (push 'timer-start log) (error "boom")
+                         (push 'timer-not-reached log)))
+    (push 'before log)
+    (while (and (not (memq 'timer-start log)) (< n 200))
+      (sit-for 0.01) (setq n (1+ n)))
+    (push 'after log)
+    (reverse log)))
 
 (probe "emacs-version" emacs-version)

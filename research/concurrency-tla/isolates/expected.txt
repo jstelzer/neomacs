@@ -1,22 +1,32 @@
-# configuration                             expected outcome
-compatible                                 pass
-witness-patch-applied                      violates NoPatchApplied
-witness-patch-rejected                     violates NoPatchRejected
-witness-heap-divergence                    violates NoHeapDivergence
-witness-stale-global                       violates NoStaleGlobal
-control-no-version-check                   violates EditsNotLost
-control-no-version-check-refinement        violates refinement
-open-apply-at-safepoint                    violates NoPreemptionOutsideWaits
-open-apply-at-safepoint-refinement         violates refinement
-open-patch-without-hooks                   violates HookSynchronous
-open-patch-without-hooks-refinement        violates refinement
-open-snapshot-anywhere                     violates SnapshotsConsistent
-open-snapshot-anywhere-refinement          pass
-open-snapshot-anywhere-result              violates ResultsNotTorn
-open-await-not-a-wait                      deadlock
-open-queued-submit                         pass
+# configuration                               expected outcome
+compatible                                   pass
+witness-patch-applied                        violates NoPatchApplied
+witness-patch-rejected                       violates NoPatchRejected
+witness-heap-divergence                      violates NoHeapDivergence
+witness-stale-global                         violates NoStaleGlobal
+control-no-version-check                     violates EditsNotLost
+control-no-version-check-refinement          violates refinement
+open-apply-at-safepoint                      violates NoPreemptionOutsideWaits
+open-apply-at-safepoint-refinement           violates refinement
+open-patch-without-hooks                     violates HooksAccounted
+open-patch-without-hooks-refinement          violates refinement
+open-snapshot-anywhere                       violates SnapshotsConsistent
+open-snapshot-anywhere-refinement            pass
+open-snapshot-anywhere-result                violates ResultsNotTorn
+open-await-not-a-wait                        deadlock
+open-queued-submit                           pass
+open-queued-submit-await-not-a-wait          pass
 open-queued-submit-await-not-a-wait-unsettled violates AwaitedTaskSettled
-open-queued-submit-await-not-a-wait        pass
-open-waits-do-not-drain-refinement         pass
-open-waits-do-not-drain-liveness           violates liveness
-open-waits-do-not-drain-blocking-submit    pass
+cut-two-moments                              violates CoherentCut
+cut-at-spawn                                 pass
+cut-at-spawn-never-applies                   pass
+race-validate-at-begin-only                  violates EditsNotLost
+race-validate-at-begin-only-refinement       violates refinement
+race-validate-at-begin-only-no-reentry       pass
+race-validate-at-publish                     pass
+race-witness-aborted                         violates NoPatchAborted
+loop-waits-drain                             pass
+loop-waits-do-not-drain-refinement           pass
+loop-waits-do-not-drain                      violates liveness
+loop-waits-do-not-drain-weak-fairness        violates liveness
+loop-waits-do-not-drain-strong-fairness      pass

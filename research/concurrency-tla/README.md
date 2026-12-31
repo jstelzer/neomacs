@@ -9,10 +9,12 @@ Research only. Nothing here is built into Neomacs.
   (`macos-ns`), `reentry.neo.out` is Neomacs at `1e423c3031`.
 - `baseline/Baseline.tla`: the serialized reference. Each rule names the probe
   it rests on.
-- `baseline/MCTimer.tla`, `MCThreads.tla`, `MCObject.tla`: three scenarios.
+- `baseline/MCTimer.tla`, `MCThreads.tla`, `MCObject.tla`, `MCHook.tla`: four
+  scenarios.
 - `isolates/Isolates.tla`: the isolate-and-proposal design of
   `docs/neovm-rfc-modular-multithread.md`, laid over the reference.
-  `MCIsolate.tla` is its scenario.
+  `MCIsolate.tla` (one worker), `MCRace.tla` (two workers, a hook that
+  waits) and `MCLoop.tla` (a command loop that never ends) are its scenarios.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
   give.
 
@@ -57,8 +59,23 @@ Observed on the oracle:
 - A cons cell is one object to a command, a timer in its wait and a thread
   it starts: each reads what the other last stored.
 - `after-change-functions` run inside the edit.
+- An edit has three points a package can tell apart: before-change hooks
+  run, the text changes, after-change hooks return. An error in a
+  before-change hook prevents the edit; an error in an after-change hook
+  leaves the edit in the buffer; either ends the code that made the edit.
+- A hook that waits is a wait like any other: a timer runs inside it, and
+  can edit the buffer between the before-change hook and the text change.
+  Both edits are then in the buffer.
+- An error in a timer ends the timer and not the code waiting on it.
+- The thread probes that used sleeps now use a handshake or a bounded loop
+  whose only yield is the call under test. The timer probes still rely on a
+  timer set for time 0 being due within a 50 ms wait.
 
 Assumed, not observed:
+
+- A change hook does not change the current buffer for the code that made
+  the edit, and a timer's activation can be cut short from outside before it
+  has changed any text (`Abandon`, used only for a dropped proposal).
 
 - A timer or process output the command did not arrange can come due at any
   moment (`Arrive`). No probe drives this; it is how the reference accounts
@@ -69,7 +86,10 @@ Assumed, not observed:
   the model allows both, so it admits more behaviours than GNU has.
 - A process filter is treated as a timer. No separate filter scenario yet.
 
-Not modelled: quit and signals, `unwind-protect`, mutexes and condition
+Not modelled: where in the buffer an edit lands (text is a sequence that
+only grows at the end; the oracle's `"axT"` is `T` then `a` here), that GNU
+sets a hook variable to nil after its function fails, quit, `condition-case`
+and `unwind-protect` (an error ends the whole activation), mutexes and condition
 variables, more than one variable, buffer-local variables, `eq` on objects
 (the model has stored values, not identities), redisplay, GC.
 
@@ -108,8 +128,13 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | `task-await` is not a wait, `submit_patch` blocks | Deadlock: the worker waits for a result the awaiting main isolate never produces |
 | `task-await` is not a wait, `submit_patch` queues | No deadlock, refines, proposals settle. `task-await` returns while the proposal is still pending |
 | `submit_patch` queues, `task-await` is a wait that drains | `task-await` returns only after the proposal is applied or rejected |
-| A wait may end with a proposal pending, `submit_patch` queues | Refines the reference. A proposal stays pending for ever |
-| A wait may end with a proposal pending, `submit_patch` blocks | Proposals settle, because the awaited worker cannot finish until its proposal does |
+| A wait may end with a proposal pending, command loop runs for ever | Refines the reference. A proposal stays pending for ever while the loop keeps waiting. Still so under weak fairness for each proposal; settles only under strong fairness |
+| A wait may not end with a proposal pending, command loop runs for ever | Every proposal settles, with no fairness assumed beyond the system not stopping |
+| Revision checked only when a proposal is taken up, before-change hook waits, two workers | The second proposal is applied inside the first one's hook; the first then overwrites it. An edit is lost; not a refinement |
+| Same, revision checked again when the text is changed | The first proposal is dropped with no change. Refines the reference |
+| Same as the lost-edit row, no hook that waits | No loss: nothing can run between validation and the text change |
+| Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
+| Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 
 Three things the refinement alone does not show:
 
@@ -122,9 +147,17 @@ Three things the refinement alone does not show:
   returns (`AwaitedTaskSettled`).
 - It is a safety property over a reference that lets a wait skip what is due,
   so it holds of a main isolate that never applies a proposal. `Settles` is
-  the liveness property that fails there. It is checked under weak fairness
-  of the whole next-state relation: the system does not stop while a step is
-  possible.
+  the liveness property that fails there. Under weak fairness of the whole
+  next-state relation the system does not stop while a step is possible,
+  which says nothing for one proposal. `MCLoop` therefore checks it in a loop
+  that never ends, with weak and with strong fairness for each proposal. A
+  proposal can be settled only while the main isolate is in a wait, so it is
+  enabled again and again but not continuously: weak fairness does not
+  settle it, strong fairness does. The rule that a wait does not end with a
+  proposal pending needs neither.
+- Validation and the text change are separate steps, with the before-change
+  hooks between them. They must be indivisible to the proposal, or the
+  revision must be checked at the text change.
 
 Witnesses that are properties of the design, not defects: a proposal can be
 applied; a proposal can be rejected; the worker's cell and the command's cell
@@ -134,6 +167,10 @@ the command's `setq`. The last two are what the probes
 `make-thread` not doing in the cases probed, so a GNU Lisp thread run as a
 worker isolate would fail those two probes.
 
+The last two rows of the table are a property for candidate G (copy-on-write
+lineages), not a finding against the RFC: `CoherentCut` says what a task
+starts from is one moment of its parent. Candidate G itself is not modelled.
+
 Limits of this model:
 
 - A patch is "append one token to the snapshot". Real deltas, point, markers,
@@ -142,11 +179,16 @@ Limits of this model:
 - A task the main isolate never awaits is not in the scenario. Its proposal
   settles only if the main isolate reaches another wait.
 - No cancellation, deadlines, channels or `select` (RFC 8.4.4, 8.4.5).
-- A rejected proposal is dropped; the rebase and retry the ABI comment
+- A rejected or dropped proposal is gone; the rebase and retry the ABI comment
   describes is not modelled.
 - The reference itself still lets a wait skip a due timer. Tightening it
   needs a probe for when GNU runs a due timer and when it does not.
-- The scenario ends at a wait, standing for the command loop. `Settles` says
-  nothing about how long a proposal waits for one.
+- `Settles` says nothing about how long a proposal waits. With the drain
+  rule a wait can be held open by a stream of proposals; whether timers and
+  input are then starved is not checked.
+- The looping command loop makes no edits, so a proposal there is never
+  stale. Rebase and retry against a buffer the user keeps editing is where a
+  proposal could be rejected for ever, and it is not modelled.
+- An after-change hook that waits during a patch is not in a scenario.
 - Every statement about GNU here rests on the named probes, one run each on
   one build (`macos-ns`), except the thread order, which was run twelve times.
