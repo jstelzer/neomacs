@@ -1,0 +1,330 @@
+Error: Invariant AcceptedMeansCompleted is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ origin = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 0, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<>>, c1 |-> <<>>, c2 |-> <<>>]
+/\ pc = [p |-> 1, c1 |-> 1, c2 |-> 1]
+/\ hooked = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<>>
+/\ hookdue = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |-> {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}]},
+  c1 |-> {},
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 0
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "unborn", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 2: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 0, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base">>, c1 |-> <<>>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 1, c2 |-> 1]
+/\ hooked = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<>>
+/\ hookdue = [p |-> {"base"}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ] },
+  c1 |-> {},
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 1
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "unborn", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 3: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 0, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base">>, c1 |-> <<>>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 1, c2 |-> 1]
+/\ hooked = [p |-> {"base"}, c1 |-> {}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<[eff |-> "base", by |-> "p", ok |-> TRUE]>>
+/\ hookdue = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ] },
+  c1 |-> {},
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 1
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "unborn", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 4: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [ p |-> {},
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 1, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base">>, c1 |-> <<"base">>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 1, c2 |-> 1]
+/\ hooked = [p |-> {"base"}, c1 |-> {"base"}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<[eff |-> "base", by |-> "p", ok |-> TRUE]>>
+/\ hookdue = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ] },
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 1
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "live", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 5: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [ p |-> {},
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 1, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base">>, c1 |-> <<"base", "one">>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 2, c2 |-> 1]
+/\ hooked = [p |-> {"base"}, c1 |-> {"base"}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<[eff |-> "base", by |-> "p", ok |-> TRUE]>>
+/\ hookdue = [p |-> {}, c1 |-> {"one"}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ] },
+  c1 |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 1
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "live", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 6: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [ p |-> {},
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 1, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base">>, c1 |-> <<"base", "one">>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 2, c2 |-> 1]
+/\ hooked = [p |-> {"base"}, c1 |-> {"base", "one"}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "none", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<[eff |-> "base", by |-> "p", ok |-> TRUE]>>
+/\ hookdue = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ] },
+  c1 |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 1
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {}
+/\ live = [p |-> "live", c1 |-> "live", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 7: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [ p |-> {},
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 2, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base", "one">>, c1 |-> <<"base", "one">>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 3, c2 |-> 1]
+/\ hooked = [p |-> {"base"}, c1 |-> {"base", "one"}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "accepted", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = <<[eff |-> "base", by |-> "p", ok |-> TRUE]>>
+/\ hookdue = [p |-> {"one"}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c1 |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 2
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {"one"}
+/\ live = [p |-> "live", c1 |-> "live", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+State 8: <Next line 342, col 8 to line 342, col 23 of module Lineages>
+/\ origin = [ p |-> {},
+  c1 |->
+      {[view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}]},
+  c2 |-> {} ]
+/\ has = [p |-> TRUE, c1 |-> FALSE, c2 |-> FALSE]
+/\ forkrev = [p |-> 0, c1 |-> 2, c2 |-> 0]
+/\ expect = [ p |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c1 |-> [x |-> "init", y |-> "init", z |-> "init"],
+  c2 |-> [x |-> "init", y |-> "init", z |-> "init"] ]
+/\ store = <<"init", "init">>
+/\ text = [p |-> <<"base", "one">>, c1 |-> <<"base", "one">>, c2 |-> <<>>]
+/\ pc = [p |-> 2, c1 |-> 3, c2 |-> 1]
+/\ hooked = [p |-> {"base", "one"}, c1 |-> {"base", "one"}, c2 |-> {}]
+/\ view = [ p |-> [x |-> 1, y |-> 1, z |-> 2],
+  c1 |-> [x |-> 1, y |-> 1, z |-> 2],
+  c2 |-> [x |-> 1, y |-> 1, z |-> 2] ]
+/\ capmsgs = {}
+/\ pubres = [p |-> "none", c1 |-> "accepted", c2 |-> "none"]
+/\ reclaimed = {}
+/\ ext = << [eff |-> "base", by |-> "p", ok |-> TRUE],
+   [eff |-> "one", by |-> "p", ok |-> FALSE] >>
+/\ hookdue = [p |-> {}, c1 |-> {}, c2 |-> {}]
+/\ hist = [ p |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<>>, due |-> {}],
+        [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base">>,
+          due |-> {"base"} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c1 |->
+      { [view |-> [x |-> 1, y |-> 1, z |-> 2], text |-> <<"base">>, due |-> {}],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {} ],
+        [ view |-> [x |-> 1, y |-> 1, z |-> 2],
+          text |-> <<"base", "one">>,
+          due |-> {"one"} ] },
+  c2 |-> {} ]
+/\ msgs = {}
+/\ rootrev = 2
+/\ creator = <<"p", "p">>
+/\ obs = <<>>
+/\ acked = {"one"}
+/\ live = [p |-> "live", c1 |-> "live", c2 |-> "unborn"]
+/\ seen = [p |-> 0, c1 |-> 0, c2 |-> 0]
+
+24 states generated, 18 distinct states found, 4 states left on queue.
+The depth of the complete state graph search is 8.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 2 and the 95th percentile is 2).

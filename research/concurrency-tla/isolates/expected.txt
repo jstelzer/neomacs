@@ -1,0 +1,68 @@
+# configuration                               expected outcome
+compatible                                   pass
+witness-patch-applied                        violates NoPatchApplied
+witness-patch-rejected                       violates NoPatchRejected
+witness-heap-divergence                      violates NoHeapDivergence
+witness-stale-global                         violates NoStaleGlobal
+control-no-version-check                     violates EditsNotLost
+control-no-version-check-refinement          violates refinement
+open-apply-at-safepoint                      violates NoPreemptionOutsideWaits
+open-apply-at-safepoint-refinement           violates refinement
+open-patch-without-hooks                     violates HooksAccounted
+open-patch-without-hooks-refinement          violates refinement
+open-snapshot-anywhere                       violates SnapshotsConsistent
+open-snapshot-anywhere-refinement            pass
+open-snapshot-anywhere-result                violates ResultsNotTorn
+open-await-not-a-wait                        deadlock
+open-queued-submit                           pass
+open-queued-submit-await-not-a-wait          pass
+open-queued-submit-await-not-a-wait-unsettled violates AwaitedTaskSettled
+cut-two-moments                              violates CoherentCut
+cut-at-spawn                                 pass
+cut-at-spawn-never-applies                   pass
+rebase-refines                               pass
+race-validate-at-begin-only                  violates EditsNotLost
+race-validate-at-begin-only-refinement       violates refinement
+race-validate-at-begin-only-no-reentry       pass
+race-validate-at-publish                     pass
+race-witness-aborted                         violates NoPatchAborted
+loop-waits-drain                             pass
+loop-waits-do-not-drain-refinement           pass
+loop-waits-do-not-drain                      violates liveness
+loop-waits-do-not-drain-weak-fairness        violates liveness
+loop-waits-do-not-drain-strong-fairness      pass
+retry-refinement                             pass
+retry-never-applied                          violates liveness
+retry-rebase                                 pass
+stream-refinement                            pass
+stream-starves-command-loop                  violates liveness
+stream-starves-timer                         violates liveness
+stream-strong-fairness                       pass
+stream-absent                                pass
+patchhook-before-fails                       pass
+patchhook-after-fails                        pass
+patchhook-after-waits                        pass
+patchhook-witness-failed                     violates NoPatchFailed
+patchhook-witness-hook-failed                violates NoPatchHookFailed
+patchhook-control-dishonest-ack              violates AckMatchesEffect
+aba-text-accepts                             violates NoABA
+aba-text-refinement                          pass
+aba-counter-refuses                          pass
+stream-batch-fifo                            pass
+stream-batch-no-fifo-starves-proposal        violates liveness
+stream-batch-no-fifo-loop-and-timer          pass
+stream-all-starves-proposal                  violates liveness
+stream-all-fifo-settles                      pass
+stream-all-fifo-starves-command-loop         violates liveness
+patchhook-retry-unpublished-only             pass
+patchhook-retry-any-failure-republishes      violates PublishedOnce
+patchhook-control-dishonest-ack-after-hook   violates AppliedMeansComplete
+patchhook-dishonest-ack-after-hook-old-check pass
+attempt-honest                               pass
+attempt-control-dishonest-second-ack         violates AppliedMeansComplete
+patchhook-retry-any-failure-operation-record violates OnePublication
+before-effect-retry-unpublished              violates EffectOnce
+before-effect-retry-conflict-only            pass
+attempt-witness-masked-ack                   violates NoMaskedAck
+race-abort-retry-repeats-hook-effect         violates OneHookEffectPerOperation
+race-retry-rejected-only                     pass

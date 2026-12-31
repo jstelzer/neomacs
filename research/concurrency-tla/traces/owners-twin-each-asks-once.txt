@@ -1,0 +1,1015 @@
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<>>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = <<>>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 0]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "none"
+/\ openB = "none"
+
+State 2: <OwnA line 151, col 5 to line 156, col 38 of module Twin>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<>>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = <<>>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 0]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "none"
+/\ openB = "none"
+
+State 3: <PopA line 133, col 5 to line 138, col 22 of module Twin>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<>>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = <<>>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 0]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "none"
+/\ openB = "none"
+
+State 4: <OwnA line 151, col 5 to line 156, col 38 of module Twin>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 5: <PopA line 133, col 5 to line 138, col 22 of module Twin>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 6: <OwnA line 151, col 5 to line 156, col 38 of module Twin>
+/\ reqA = "none"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 7: <AskA line 108, col 5 to line 110, col 39 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 8: <OwnB line 212, col 5 to line 217, col 38 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 9: <PopB line 194, col 5 to line 199, col 22 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<>>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = <<>>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 0]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 10: <OwnB line 212, col 5 to line 217, col 38 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<"p">>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = << [ kind |-> "edit",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 1]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "main"
+
+State 11: <PopB line 194, col 5 to line 199, col 22 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<"p">>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = << [ kind |-> "edit",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 1]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "main"
+
+State 12: <OwnB line 212, col 5 to line 217, col 38 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<"p">>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = << [ kind |-> "edit",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 1]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 13: <FinishWaitB line 206, col 5 to line 209, col 38 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "none"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<"p">>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = << [ kind |-> "edit",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 1]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+State 14: <AskB line 169, col 5 to line 171, col 39 of module Twin>
+/\ reqA = "pending"
+/\ reqB = "pending"
+/\ startedA = {"main"}
+/\ startedB = {"main"}
+/\ textA = [b1 |-> <<"a">>]
+/\ textB = [b1 |-> <<"p">>]
+/\ stackA = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "b"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ stackB = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "p"],
+                  [op |-> "wait", arg |-> "none"],
+                  [op |-> "nop", arg |-> [x |-> "xedit"]],
+                  [op |-> "edit", arg |-> "q"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ logA = << [ kind |-> "edit",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ logB = << [ kind |-> "edit",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ],
+   [ kind |-> "hook",
+     val |-> "p",
+     aux |-> "b1",
+     actor |-> "main",
+     thread |-> "main" ] >>
+/\ curbufA = [main |-> "b1"]
+/\ curbufB = [main |-> "b1"]
+/\ bufLeakA = FALSE
+/\ bufLeakB = FALSE
+/\ pointA = [b1 |-> 1]
+/\ pointB = [b1 |-> 1]
+/\ doneA = {}
+/\ doneB = {}
+/\ runningA = "main"
+/\ runningB = "main"
+/\ heapA = [main |-> << >>]
+/\ heapB = [main |-> << >>]
+/\ arrivedA = {}
+/\ arrivedB = {}
+/\ bindsA = [main |-> <<>>]
+/\ bindsB = [main |-> <<>>]
+/\ preemptedA = FALSE
+/\ preemptedB = FALSE
+/\ armedA = {}
+/\ armedB = {}
+/\ globalA = "global"
+/\ globalB = "global"
+/\ openA = "main"
+/\ openB = "none"
+
+101 states generated, 59 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 15.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 2 and the 95th percentile is 2).

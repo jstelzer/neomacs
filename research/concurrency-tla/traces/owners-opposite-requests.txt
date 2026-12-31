@@ -1,0 +1,479 @@
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "none"
+/\ log = <<>>
+/\ ppc = 1
+/\ global = "global"
+
+State 2: <MainEdit line 354, col 5 to line 364, col 28 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "none"
+/\ log = <<>>
+/\ ppc = 1
+/\ global = "global"
+
+State 3: <MainPop line 328, col 5 to line 338, col 33 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 1,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "none"
+/\ log = <<>>
+/\ ppc = 1
+/\ global = "global"
+
+State 4: <MainEdit line 354, col 5 to line 364, col 28 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ],
+         [ prog |-> <<>>,
+           pc |-> 1,
+           kind |-> "hook",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 1
+/\ global = "global"
+
+State 5: <MainPop line 328, col 5 to line 338, col 33 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 2,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 1
+/\ global = "global"
+
+State 6: <MainEdit line 354, col 5 to line 364, col 28 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "none"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 1
+/\ global = "global"
+
+State 7: <MainAsk line 253, col 5 to line 259, col 40 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = FALSE
+/\ lease = "none"
+/\ mreq = "pending"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<>>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 1
+/\ global = "global"
+
+State 8: <PeerEdit line 106, col 5 to line 112, col 40 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "none"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = TRUE
+/\ lease = "none"
+/\ mreq = "pending"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<"p">>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 2
+/\ global = "global"
+
+State 9: <PeerAsk line 139, col 5 to line 144, col 40 of module Owners>
+/\ heap = [main |-> << >>]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<"a">>]
+/\ stack = [ main |->
+      << [ prog |->
+               << [op |-> "edit", arg |-> "a"],
+                  [op |-> "nop", arg |-> [tok |-> "m", x |-> "xedit"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           kind |-> "thread",
+           id |-> "main",
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 1]
+/\ preq = "pending"
+/\ prunStart = 1
+/\ pres = "none"
+/\ preempted = FALSE
+/\ cell = << >>
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ mrun = 0
+/\ started = {"main"}
+/\ pretries = 0
+/\ holder = << >>
+/\ prejected = FALSE
+/\ running = "main"
+/\ popen = TRUE
+/\ lease = "none"
+/\ mreq = "pending"
+/\ done = {}
+/\ ppreempted = FALSE
+/\ ptext = <<"p">>
+/\ xlog = <<>>
+/\ prun = 0
+/\ plast = "empty"
+/\ open = "main"
+/\ log = << [ kind |-> "edit",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ],
+   [ kind |-> "hook",
+     val |-> "a",
+     actor |-> "main",
+     thread |-> "main",
+     aux |-> "b1" ] >>
+/\ ppc = 2
+/\ global = "global"
+
+33 states generated, 21 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 9.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 2 and the 95th percentile is 2).

@@ -1,0 +1,51 @@
+# configuration                               expected outcome
+independent                                  pass
+independent-witness-parallel                 violates NoOverlap
+one-way-request                              pass
+one-way-request-witness                      violates NoCrossEdit
+opposite-requests                            deadlock
+opposite-requests-reentrant                  violates NoPreemptionOutsideWaits
+opposite-requests-reentrant-refinement       violates refinement
+request-read-twice                           violates RepeatableReads
+request-read-twice-serializable              violates Serializable
+request-read-twice-refinement                pass
+lease-read-twice                             pass
+request-copy-twice                           violates Serializable
+request-copy-twice-refinement                pass
+lease-copy-twice                             pass
+lease-opposite                               deadlock
+lease-write                                  violates HooksAccounted
+lease-write-refinement                       violates refinement
+control-serve-anywhere                       violates PeerRunsIsolated
+serve-hook-waits                             pass
+serve-before-hook-fails                      pass
+serve-before-hook-fails-witness              violates NoServeFailed
+serve-after-hook-fails                       pass
+serve-after-hook-fails-witness               violates NoServeHookFailed
+global-free                                  violates Serializable
+global-free-refinement                       pass
+global-lock                                  pass
+cells-opposite-order-block                   deadlock
+cells-same-order-block                       pass
+cells-opposite-order-retry                   deadlock
+cells-opposite-order-retry-repeats-effect    violates NoRepeatedEffect
+cells-opposite-order-reject                  violates NoRejectedAccess
+loop-request-starves                         violates liveness
+loop-request-strong-fairness                 pass
+loop-drain-serves                            pass
+loop-drain-starves-command-loop              violates liveness
+twin-a-asks                                  pass
+twin-b-asks                                  pass
+twin-a-asks-witness                          violates NoEditInB
+twin-b-asks-witness                          violates NoEditInA
+twin-witness-parallel                        violates NoOverlap
+twin-a-asks-hooks-wait                       pass
+twin-b-asks-hooks-wait                       pass
+twin-a-asks-owner-hook-fails                 pass
+twin-b-asks-owner-hook-fails                 pass
+twin-each-asks-once                          deadlock
+twin-opposite-requests                       deadlock
+twin-reentrant-a                             violates RunsWholeA
+twin-reentrant-b                             violates RunsWholeB
+twin-reentrant-refinement-a                  violates refinement
+twin-reentrant-refinement-b                  violates refinement

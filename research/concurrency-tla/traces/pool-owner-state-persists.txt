@@ -1,0 +1,458 @@
+Error: Invariant BSeesImage is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "none", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 1, B |-> 1]
+/\ oglobal = [o1 |-> "global", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "none"
+/\ tstate = [A |-> "none", B |-> "none"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "none", B |-> "none"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 1,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 2: <MainRun line 90, col 5 to line 99, col 63 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "none", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 1, B |-> 1]
+/\ oglobal = [o1 |-> "global", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "queued", B |-> "none"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "none"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 2,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 3: <MainRun line 90, col 5 to line 99, col 63 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "none", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 1, B |-> 1]
+/\ oglobal = [o1 |-> "global", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "queued", B |-> "queued"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 4: <Start line 133, col 5 to line 138, col 63 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> TRUE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 1, B |-> 1]
+/\ oglobal = [o1 |-> "global", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "running", B |-> "queued"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 5: <Work line 141, col 5 to line 152, col 71 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> TRUE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 2, B |-> 1]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "running", B |-> "queued"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 6: <Finish line 155, col 5 to line 158, col 80 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 2, B |-> 1]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "done", B |-> "queued"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = <<>>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 3,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 7: <MainWait line 104, col 5 to line 112, col 64 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "none"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 2, B |-> 1]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "taken", B |-> "queued"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = << [ task |-> "A",
+     got |-> [res |-> "none", glob |-> "global"],
+     serial |-> [res |-> "none", glob |-> "y"] ] >>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 4,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 8: <Start line 133, col 5 to line 138, col 63 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "o1"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> TRUE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "none"]
+/\ tpc = [A |-> 2, B |-> 1]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "taken", B |-> "running"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = << [ task |-> "A",
+     got |-> [res |-> "none", glob |-> "global"],
+     serial |-> [res |-> "none", glob |-> "y"] ] >>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 4,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 9: <Work line 141, col 5 to line 152, col 71 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "o1"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> TRUE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "y"]
+/\ tpc = [A |-> 2, B |-> 2]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "taken", B |-> "running"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = << [ task |-> "A",
+     got |-> [res |-> "none", glob |-> "global"],
+     serial |-> [res |-> "none", glob |-> "y"] ] >>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 4,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 10: <Finish line 155, col 5 to line 158, col 80 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "o1"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "y"]
+/\ tpc = [A |-> 2, B |-> 2]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "main"
+/\ tstate = [A |-> "taken", B |-> "done"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = << [ task |-> "A",
+     got |-> [res |-> "none", glob |-> "global"],
+     serial |-> [res |-> "none", glob |-> "y"] ] >>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 4,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+State 11: <MainWait line 104, col 5 to line 112, col 64 of module Pool>
+/\ done = {}
+/\ heap = [main |-> << >>]
+/\ towner = [A |-> "o1", B |-> "o1"]
+/\ point = [b1 |-> 0]
+/\ running = "main"
+/\ log = <<>>
+/\ obusy = [o1 |-> FALSE, o2 |-> FALSE]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ tres = [A |-> "none", B |-> "y"]
+/\ tpc = [A |-> 2, B |-> 2]
+/\ oglobal = [o1 |-> "y", o2 |-> "global"]
+/\ curbuf = [main |-> "b1"]
+/\ open = "none"
+/\ tstate = [A |-> "taken", B |-> "taken"]
+/\ preempted = FALSE
+/\ fx = <<>>
+/\ armed = {}
+/\ arrived = {}
+/\ targ = [A |-> "global", B |-> "global"]
+/\ obs = << [ task |-> "A",
+     got |-> [res |-> "none", glob |-> "global"],
+     serial |-> [res |-> "none", glob |-> "y"] ],
+   [ task |-> "B",
+     got |-> [res |-> "y", glob |-> "global"],
+     serial |-> [res |-> "global", glob |-> "global"] ] >>
+/\ started = {"main"}
+/\ global = "global"
+/\ bufLeak = FALSE
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           prog |->
+               << [op |-> "nop", arg |-> [k |-> "A", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "run"]],
+                  [op |-> "nop", arg |-> [k |-> "A", x |-> "wait"]],
+                  [op |-> "nop", arg |-> [k |-> "B", x |-> "wait"]],
+                  [op |-> "wait", arg |-> "none"] >>,
+           pc |-> 5,
+           savedBuf |-> "b1",
+           ph |-> 0,
+           bindBase |-> 0,
+           handlers |-> <<>> ] >> ]
+
+104 states generated, 68 distinct states found, 5 states left on queue.
+The depth of the complete state graph search is 11.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 4 and the 95th percentile is 3).
