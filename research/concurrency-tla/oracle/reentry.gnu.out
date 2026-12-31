@@ -19,4 +19,6 @@ thread-current-buffer-is-thread-local ("probe-main-buffer" "probe-main-buffer")
 thread-shares-object-identity (2 t)
 thread-interleaves-at-yield (m1 t1 t2 t3 m2 m3)
 after-change-runs-inside-insert (before (hook "x") after)
+timer-mutates-shared-object (command 2)
+thread-mutation-visible-after-yield (1 2)
 emacs-version "31.1"

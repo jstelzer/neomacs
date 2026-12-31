@@ -6,7 +6,8 @@
 (* ../oracle/reentry.gnu.out; the probe name is given beside it.           *)
 (*                                                                         *)
 (* This models contracts, not the evaluator.  A program is a short list of *)
-(* operations on one dynamic variable, a current buffer and buffer text.   *)
+(* operations on one dynamic variable, a current buffer, buffer text and   *)
+(* mutable objects (a cons cell whose car is set and read).                *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
@@ -17,12 +18,16 @@ CONSTANTS
     Buffers,
     InitBuffer,
     GlobalInit,     \* the variable's global value at the start
+    Objects,        \* mutable Lisp objects every activation can reach
+    ObjInit,        \* what each holds at the start
+    External,       \* timers that come due on their own: a subset of Timers
     ThreadProg,     \* [Threads -> Seq(Op)]
     TimerProg,      \* [Timers -> Seq(Op)]
     \* Negative controls.  All FALSE is the reference.
     Preempt,        \* a timer may fire between any two operations
     ShareBindings,  \* a read may see another thread's let-binding
-    LeakSetBuffer   \* a timer's set-buffer outlives the timer
+    LeakSetBuffer,  \* a timer's set-buffer outlives the timer
+    CopyObjects     \* a new thread gets copies of the objects, not the objects
 
 None == "none"
 
@@ -33,6 +38,9 @@ VARIABLES
     running,    \* the thread holding the global lock, or None
     started, done,
     armed,      \* timers due and not yet run
+    arrived,    \* external timers that have come due
+    heap,       \* [Threads -> [Objects -> value]]; one row is in use unless
+                \* CopyObjects
     binds,      \* [Threads -> Seq([val, owner])]: let-bindings of the variable
     global,
     curbuf,     \* [Threads -> Buffers]
@@ -42,8 +50,8 @@ VARIABLES
     preempted,  \* history: some step ran inside another activation's run
     bufLeak     \* history: a timer left a different current buffer behind
 
-vars == <<stack, running, started, done, armed, binds, global, curbuf, text,
-          log, open, preempted, bufLeak>>
+vars == <<stack, running, started, done, armed, arrived, heap, binds, global,
+          curbuf, text, log, open, preempted, bufLeak>>
 
 Frame(kind, id, prog, buf) ==
     [kind |-> kind, id |-> id, prog |-> prog, pc |-> 1, savedBuf |-> buf]
@@ -70,6 +78,10 @@ Lookup(th) ==
         THEN LET t == CHOOSE t \in holders : TRUE IN binds[t][Len(binds[t])]
         ELSE own
 
+\* thread-shares-object-identity, thread-mutation-visible-after-yield,
+\* timer-mutates-shared-object: there is one object, whoever holds it.
+Space(th) == IF CopyObjects THEN th ELSE MainThread
+
 Advanced(th) == [stack EXCEPT ![th][Depth(th)].pc = @ + 1]
 
 \* After this step, is the activation still in a run with no wait in it?
@@ -88,6 +100,8 @@ Init ==
     /\ started = {MainThread}
     /\ done = {}
     /\ armed = {}
+    /\ arrived = {}
+    /\ heap = [t \in Threads |-> [o \in Objects |-> ObjInit]]
     /\ binds = [t \in Threads |-> <<>>]
     /\ global = GlobalInit
     /\ curbuf = [t \in Threads |-> InitBuffer]
@@ -112,11 +126,11 @@ Exec(th) ==
        \/ /\ o = "bind"
           /\ binds' = [binds EXCEPT ![th] = Append(@, [val |-> a, owner |-> th])]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<global, curbuf, text, log, started, armed>>
+          /\ UNCHANGED <<global, curbuf, text, log, started, armed, heap>>
        \/ /\ o = "unbind"
           /\ binds' = [binds EXCEPT ![th] = SubSeq(@, 1, Len(@) - 1)]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<global, curbuf, text, log, started, armed>>
+          /\ UNCHANGED <<global, curbuf, text, log, started, armed, heap>>
        \* timer-setq-inside-binding-is-undone-at-exit: setq writes the
        \* innermost binding of the thread it runs on, else the global value.
        \/ /\ o = "set"
@@ -128,22 +142,22 @@ Exec(th) ==
                   /\ binds' = binds
                   /\ log' = Append(log, Entry(th, "set", a, "global"))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<curbuf, text, started, armed>>
+          /\ UNCHANGED <<curbuf, text, started, armed, heap>>
        \/ /\ o = "read"
           /\ log' = Append(log, Entry(th, "read", Lookup(th).val, Lookup(th).owner))
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, started, armed>>
+          /\ UNCHANGED <<binds, global, curbuf, text, started, armed, heap>>
        \* after-change-runs-inside-insert: the hook runs inside the edit.
        \/ /\ o = "edit"
           /\ text' = [text EXCEPT ![curbuf[th]] = Append(@, a)]
           /\ log' = log \o <<Entry(th, "edit", a, curbuf[th]),
                             Entry(th, "hook", a, curbuf[th])>>
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, started, armed>>
+          /\ UNCHANGED <<binds, global, curbuf, started, armed, heap>>
        \/ /\ o = "setbuf"
           /\ curbuf' = [curbuf EXCEPT ![th] = a]
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, text, log, started, armed>>
+          /\ UNCHANGED <<binds, global, text, log, started, armed, heap>>
        \* thread-current-buffer-is-thread-local: a new thread starts in its
        \* creator's current buffer, with no bindings.
        \/ /\ o = "spawn"
@@ -152,12 +166,26 @@ Exec(th) ==
           /\ stack' = [Advanced(th) EXCEPT
                          ![a] = <<Frame("thread", a, ThreadProg[a], curbuf[th])>>]
           /\ curbuf' = [curbuf EXCEPT ![a] = curbuf[th]]
+          /\ heap' = [heap EXCEPT ![a] = heap[Space(th)]]
           /\ UNCHANGED <<binds, global, text, log, armed>>
        \/ /\ o = "arm"
           /\ armed' = armed \cup {a}
           /\ stack' = Advanced(th)
-          /\ UNCHANGED <<binds, global, curbuf, text, log, started>>
-    /\ UNCHANGED <<running, done, bufLeak>>
+          /\ UNCHANGED <<binds, global, curbuf, text, log, started, heap>>
+       \/ /\ o = "oset"
+          /\ heap' = [heap EXCEPT ![Space(th)][a.obj] = a.val]
+          /\ log' = Append(log, Entry(th, "oset", a.val, a.obj))
+          /\ stack' = Advanced(th)
+          /\ UNCHANGED <<binds, global, curbuf, text, started, armed>>
+       \/ /\ o = "oread"
+          /\ log' = Append(log, Entry(th, "oread", heap[Space(th)][a], a))
+          /\ stack' = Advanced(th)
+          /\ UNCHANGED <<binds, global, curbuf, text, started, armed, heap>>
+       \* Lisp with no effect this model tracks.
+       \/ /\ o = "nop"
+          /\ stack' = Advanced(th)
+          /\ UNCHANGED <<binds, global, curbuf, text, log, started, armed, heap>>
+    /\ UNCHANGED <<running, done, bufLeak, arrived>>
 
 (***************************************************************************)
 (* Waits.  timer-in-sit-for, timer-in-sleep-for,                           *)
@@ -174,7 +202,7 @@ FireTimer(th, tm) ==
     /\ stack' = [stack EXCEPT ![th] =
                    Append(@, Frame("timer", tm, TimerProg[tm], curbuf[th]))]
     /\ UNCHANGED <<running, started, done, binds, global, curbuf, text, log,
-                   open, preempted, bufLeak>>
+                   open, preempted, bufLeak, arrived, heap>>
 
 \* timer-set-buffer-does-not-leak: the waiting code gets its buffer back.
 PopTimer(th) ==
@@ -185,14 +213,23 @@ PopTimer(th) ==
        /\ bufLeak' = (bufLeak \/ after # Top(th).savedBuf)
     /\ stack' = [stack EXCEPT ![th] = SubSeq(@, 1, Len(@) - 1)]
     /\ UNCHANGED <<running, started, done, armed, binds, global, text, log,
-                   open, preempted>>
+                   open, preempted, arrived, heap>>
+
+\* A timer or process output the command did not arrange comes due.  That
+\* is all that happens: it runs at a wait like any other.
+Arrive(tm) ==
+    /\ tm \in External \ arrived
+    /\ armed' = armed \cup {tm}
+    /\ arrived' = arrived \cup {tm}
+    /\ UNCHANGED <<stack, running, started, done, heap, binds, global, curbuf,
+                   text, log, open, preempted, bufLeak>>
 
 FinishWait(th) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ CurOp(th).op = "wait"
     /\ stack' = Advanced(th)
     /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text,
-                   log, open, preempted, bufLeak>>
+                   log, open, preempted, bufLeak, arrived, heap>>
 
 (***************************************************************************)
 (* Threads.  The lock changes hands only at a yield, a wait or a join      *)
@@ -205,7 +242,7 @@ Yield(th) ==
     /\ running' = None
     /\ stack' = Advanced(th)
     /\ UNCHANGED <<started, done, armed, binds, global, curbuf, text, log,
-                   open, preempted, bufLeak>>
+                   open, preempted, bufLeak, arrived, heap>>
 
 \* Giving up the lock inside a wait or a join, without leaving it.
 Release(th) ==
@@ -214,14 +251,14 @@ Release(th) ==
     /\ \E t \in Threads \ {th} : Live(t)
     /\ running' = None
     /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text,
-                   log, open, preempted, bufLeak>>
+                   log, open, preempted, bufLeak, arrived, heap>>
 
 Acquire(th) ==
     /\ running = None
     /\ Live(th)
     /\ running' = th
     /\ UNCHANGED <<stack, started, done, armed, binds, global, curbuf, text,
-                   log, open, preempted, bufLeak>>
+                   log, open, preempted, bufLeak, arrived, heap>>
 
 FinishJoin(th) ==
     /\ Holds(th) /\ ~AtEnd(th)
@@ -229,7 +266,7 @@ FinishJoin(th) ==
     /\ CurOp(th).arg \in done
     /\ stack' = Advanced(th)
     /\ UNCHANGED <<running, started, done, armed, binds, global, curbuf, text,
-                   log, open, preempted, bufLeak>>
+                   log, open, preempted, bufLeak, arrived, heap>>
 
 EndThread(th) ==
     /\ Holds(th) /\ AtEnd(th)
@@ -238,7 +275,7 @@ EndThread(th) ==
     /\ running' = None
     /\ stack' = [stack EXCEPT ![th] = <<>>]
     /\ UNCHANGED <<started, armed, binds, global, curbuf, text, log, open,
-                   preempted, bufLeak>>
+                   preempted, bufLeak, arrived, heap>>
 
 Finished ==
     /\ started = done
@@ -249,6 +286,7 @@ Next ==
           \/ Exec(th) \/ PopTimer(th) \/ FinishWait(th) \/ Yield(th)
           \/ Release(th) \/ Acquire(th) \/ FinishJoin(th) \/ EndThread(th)
           \/ \E tm \in Timers : FireTimer(th, tm)
+    \/ \E tm \in Timers : Arrive(tm)
     \/ Finished
 
 Spec == Init /\ [][Next]_vars
@@ -286,6 +324,16 @@ HookSynchronous ==
             /\ log[i + 1].val = log[i].val
             /\ log[i + 1].aux = log[i].aux
             /\ log[i + 1].actor = log[i].actor
+
+\* A read of an object returns the last value anyone stored in it.
+ObjectReadsSeeLastWrite ==
+    \A i \in 1..Len(log) :
+        log[i].kind = "oread" =>
+            LET prior == {j \in 1..(i - 1) :
+                            log[j].kind = "oset" /\ log[j].aux = log[i].aux}
+            IN  log[i].val = IF prior = {} THEN ObjInit
+                             ELSE log[CHOOSE j \in prior :
+                                        \A k \in prior : k <= j].val
 
 \* A finished thread has unwound every binding it made.
 BindingsUnwound == \A th \in done : binds[th] = <<>>

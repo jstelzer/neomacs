@@ -11,3 +11,8 @@ threads-witness-run-to-completion    violates NoRunToCompletionAfterYield
 threads-witness-main-first           violates NoMainFirstThroughout
 threads-witness-alternation          violates NoStrictAlternation
 threads-control-share-bindings       violates ThreadBindingIsolation
+object-reference                     pass
+object-witness-timer-mutation        violates NoTimerMutationSeen
+object-witness-thread-mutation       violates NoThreadMutationSeenBeforeJoin
+object-witness-read-before-thread    violates NoReadBeforeThreadRuns
+object-control-copy                  violates ObjectReadsSeeLastWrite

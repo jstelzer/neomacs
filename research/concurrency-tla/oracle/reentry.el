@@ -189,4 +189,22 @@
       (push 'after log)
       (reverse log))))
 
+;; A timer and the command it interrupts hold the same object: the timer's
+;; mutation is what the command reads after the wait.
+(probe "timer-mutates-shared-object"
+  (let* ((cell (list 1)) seen)
+    (run-at-time 0 nil (lambda () (setq seen (car cell)) (setcar cell 2)))
+    (setcar cell 'command)
+    (sit-for 0.05)
+    (list seen (car cell))))
+
+;; A thread's mutation is visible to the main thread at its next read, with
+;; no join in between.
+(probe "thread-mutation-visible-after-yield"
+  (let* ((cell (list 1)) (before (car cell)))
+    (make-thread (lambda () (setcar cell 2)))
+    (thread-yield)
+    (sleep-for 0.05)
+    (list before (car cell))))
+
 (probe "emacs-version" emacs-version)
