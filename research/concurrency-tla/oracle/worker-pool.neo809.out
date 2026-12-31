@@ -1,0 +1,15 @@
+available t
+pure-function (42 42)
+eq-of-one-cons-passed-twice (nil t)
+eq-of-shared-structure-in-one-argument (nil t)
+argument-mutated-between-call-and-wait (before after)
+function-reads-callers-global (unbound set-by-caller)
+function-sets-global (untouched set-by-task)
+owner-state-seen-by-later-tasks (fresh left-by-first)
+fallback-after-result-refused-lines-written (2 1)
+result-refused-without-fallback (neomacs-worker-transfer-error 1)
+fallback-after-argument-refused-lines-written (1 1)
+propertized-string-argument (signalled neomacs-worker-transfer-error)
+timer-during-worker-wait (during-wait nil after-sit-for t)
+pmap-four-tasks-elapsed-tenths 16
+run-then-wait-four-tasks-elapsed-tenths 8

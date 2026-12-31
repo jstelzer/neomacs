@@ -4,6 +4,8 @@ Research only. Nothing here is built into Neomacs.
 
 ## Layout
 
+- `oracle/worker-pool.el`, `worker-pool.neo809.out`: probes of the worker
+  pool in upstream draft PR #809, and their output on a build of it.
 - `oracle/reentry.el`: probes for where GNU Emacs lets other Lisp run inside
   a command. `reentry.gnu.out` is the attested GNU Emacs 31.1 oracle
   (`macos-ns`), `reentry.neo.out` is Neomacs at `1e423c3031`.
@@ -447,16 +449,42 @@ Added after reading `isolate.rs` (`run_call`) and the walk in `transfer.rs`:
 | With `:fallback t`, a function acts outside its heap and returns something that cannot be copied back | It runs in the worker, the result is refused, and it runs again on the main isolate: the effect happens twice |
 | Same function, an argument that cannot be copied | Refused before anything runs; it runs once, serially |
 
-Predicted from the source and not modelled, because a model would only
-restate the reading: `(eq c c)` on one cons passed twice is `t` serially and
-`nil` on a worker, since arguments are copied one by one and shared structure
-is duplicated; and an argument mutated between the call and the wait is seen
-by the serial task, which keeps references and applies at the wait, and not
-by the worker, which copied at the call. `transfer.rs` refuses a string with
-text properties; the description says they are dropped.
+### Run on a build of #809
 
-**None of this section has been run.** Building the pull request's branch
-to run these probes was not done.
+`oracle/worker-pool.el`, fifteen probes, run three times on a release build of
+`ea7f5e8904` with `--features worker-isolates` (macOS 27.3.1, arm64,
+`-Q --batch`, a pool of two). Output: `oracle/worker-pool.neo809.out`. There is
+no GNU side: the API is Neomacs's own.
+
+| Probe | On a worker | Serially |
+|---|---|---|
+| `(+ 20 22)` | `42` | `42` |
+| `(eq c c)`, one cons passed twice | `nil` | `t` |
+| `eq` of shared structure inside one argument | `nil` | `t` |
+| `car` of a cons changed between the call and the wait | `before` | `after` |
+| A function that reads a variable the caller set | `unbound` | `set-by-caller` |
+| A function that sets a variable; the caller's value afterwards | `untouched` | `set-by-task` |
+| `:fallback t`, the function appends a line to a file and returns a buffer; lines written | `2` | `1` |
+| `:fallback t`, an argument that cannot be copied; lines written | `1` | `1` |
+
+| Probe | Result |
+|---|---|
+| One task sets a variable in its worker; twelve later tasks report it, two owners | `(fresh left-by-first)` in two runs of four, `(left-by-first)` in the other two |
+| The file-and-buffer function without `:fallback` | `neomacs-worker-transfer-error`, one line written |
+| A string with text properties as an argument | `neomacs-worker-transfer-error` |
+| A timer due at once, during `neomacs-worker-wait` of a 0.3 s task | Not run during the wait; run by the `sit-for` after it |
+| Four 0.4 s tasks through `neomacs-worker-pmap`, two owners | 1.6 s |
+| The same four, all started and then waited for | 0.8 s |
+
+Every prediction made from the source held. The three runs agree except on
+owner state, which is the probe that is supposed to vary: counting an
+earlier run of the same file, two runs of four saw both values and two saw
+only `left-by-first`. The model's `fallback-reads-global`,
+`fallback-sets-global`, `owner-state-persists` and
+`fallback-result-refused-reruns` each now have an observation beside them.
+
+One platform, one machine, batch mode. The two timings are single
+measurements.
 
 Limits: no errors, cancellation, timeouts or quit; one
 variable; a task is at most two operations. Cancelling a running task
@@ -466,7 +494,7 @@ is not separately modelled.
 Noticed while reading, outside the model, and not checked by running it:
 `neomacs-worker-pmap` in `lisp/neomacs-worker.el` waits for each chunk's
 task inside the loop that starts it, so as written it runs one task at a
-time.
+time. Since confirmed by running it (below).
 
 ## Forkable copy-on-write lineages (candidate G)
 

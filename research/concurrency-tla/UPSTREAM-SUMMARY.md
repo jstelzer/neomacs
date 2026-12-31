@@ -12,9 +12,9 @@ architecture and requests no change.
 TLC. The reference they are compared with is a small serialized model of GNU
 Lisp execution built from 28 batch probes run on the attested GNU Emacs 31.1
 oracle (`macos-ns`). A passing check is consistency with that reference on
-that scenario. It is not proof of GNU compatibility, and nothing here was
-measured on a running Neomacs. Statements about #809's code come from
-reading it; none was executed (see part 1).
+that scenario. It is not proof of GNU compatibility. Part 1 was also run on
+a build of #809; parts 2 and 3 are models only, of a protocol that is not
+built.
 
 ## 1. The pool in #809, as built
 
@@ -29,38 +29,59 @@ an ordinary blocking call. On the legacy observations the reference covers
 (order of edits, hooks, timers, bindings), the main isolate with the pool
 beside it does what the reference does.
 
-Three things a package author would want stated. All are predictions from
-the source. **None has been run.**
+Fifteen probes were then run on a release build of `ea7f5e8904` with
+`--features worker-isolates` (macOS 27.3.1, arm64, `-Q --batch`, pool of two),
+three times. They are `oracle/worker-pool.el`; the output is
+`oracle/worker-pool.neo809.out`. Each compares
+`neomacs-worker-call`/`neomacs-worker-wait*` on a worker with the same form
+under `neomacs-worker--force-serial`.
+
+| Probe | On a worker | Serially |
+|---|---|---|
+| `(+ 20 22)` | `42` | `42` |
+| `(eq c c)`, one cons passed twice | `nil` | `t` |
+| `eq` of shared structure inside one argument | `nil` | `t` |
+| `car` of a cons changed between the call and the wait | `before` | `after` |
+| A function that reads a variable the caller set | `unbound` | `set-by-caller` |
+| A function that sets a variable; the caller's value afterwards | `untouched` | `set-by-task` |
+| `:fallback t`, the function appends a line to a file and returns a buffer; lines written | `2` | `1` |
+| `:fallback t`, an argument that cannot be copied; lines written | `1` | `1` |
+
+| Probe | Result |
+|---|---|
+| One task sets a variable in its worker; twelve later tasks report it, two owners | `(fresh left-by-first)` in two runs of four, `(left-by-first)` in the other two |
+| The file-and-buffer function without `:fallback` | `neomacs-worker-transfer-error`, one line written |
+| A string with text properties as an argument | `neomacs-worker-transfer-error` |
+| A timer due at once, during `neomacs-worker-wait` of a 0.3 s task | Not run during the wait; run by the `sit-for` after it |
+| Four 0.4 s tasks through `neomacs-worker-pmap`, two owners | 1.6 s |
+| The same four, all started and then waited for | 0.8 s |
+
+What that says:
 
 1. *The serial fallback is equivalent only for some functions.* The
    description says the fallback returns the same values. That needs a
    function that depends only on the values of its arguments: not on global
    state, not on their identity, not on when they are captured, and whose
-   arguments and result can all be copied:
-   - a function that reads or sets a global sees the worker's image in one
-     mode and the caller's state in the other;
-   - arguments are copied one by one and shared structure is duplicated, so
-     `(let ((c (list 42))) (neomacs-worker-wait* (neomacs-worker-call #'eq c c)))`
-     should give `nil` on a worker and `t` serially;
-   - the worker copies its arguments at the call, the serial task keeps
-     references and applies the function at the wait, so an argument
-     mutated in between is seen by one and not the other.
-2. *Owner state and placement* (the PR's question 2). An owner keeps what
-   earlier tasks set, so a task's value can depend on which owner it lands
-   on. Starting each task from the image removes that.
+   arguments and result can all be copied.
+2. *Owner state and placement* (the PR's question 2). A task's value
+   depended on which owner it landed on, and differed between runs.
+   Starting each task from the image would remove that.
 3. *A result that cannot be copied back is found after the function ran.*
-   `run_call` applies, then encodes. With `:fallback t`, `neomacs-worker-pmap`
-   catches that transfer error and applies the function again on the main
-   isolate. In the model the function's effect outside its heap then
-   happens twice. Whether a worker in #809 can in fact write a file or
-   start a process was not tested, so this is not a claim of a filesystem
-   or subprocess defect. An argument that cannot be copied is refused
-   before anything runs, so that path runs once.
+   With `:fallback t` the function ran twice and the file got two lines.
+   Without it the caller gets a transfer error and the effect has still
+   happened once. An argument that cannot be copied is refused before
+   anything runs.
+4. *`neomacs-worker-wait` is not a wait in GNU's sense.* It ran no timer.
+   That is harmless today and matters in part 2.
+5. *`neomacs-worker-pmap` runs one task at a time.* It waits for each task
+   inside the loop that starts it. The primitives underneath do run in
+   parallel.
+6. *A string with text properties is refused*, where the description says
+   the properties are dropped.
 
-Two small things seen while reading: `neomacs-worker-pmap` waits for each
-task inside the loop that starts it, so it appears to run one task at a
-time; and `transfer.rs` refuses a string with text properties, where the
-description says the properties are dropped.
+One platform, one machine, batch mode only. The timings are two single
+measurements and are there to show sequential against parallel, nothing
+finer.
 
 ## 2. The snapshot/patch protocol the RFC describes
 
@@ -103,7 +124,7 @@ later may need reconciliation, not a blind retry. A caller needs to learn
 three things: did the text change, did hooks run, did they return.
 
 **`task-await` and `submit_patch`.** #809's wait polls for quit and runs no
-timers. That is fine today. If a proposal can only be applied inside a wait,
+timers (observed, part 1). That is fine today. If a proposal can only be applied inside a wait,
 and `task-await` is not one, then a blocking `submit_patch` deadlocks
 against it, and a queued one lets the await return before the proposal is
 settled. (`open-await-not-a-wait`,
