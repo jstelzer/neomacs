@@ -34,3 +34,18 @@ loop-request-starves                         violates liveness
 loop-request-strong-fairness                 pass
 loop-drain-serves                            pass
 loop-drain-starves-command-loop              violates liveness
+twin-a-asks                                  pass
+twin-b-asks                                  pass
+twin-a-asks-witness                          violates NoEditInB
+twin-b-asks-witness                          violates NoEditInA
+twin-witness-parallel                        violates NoOverlap
+twin-a-asks-hooks-wait                       pass
+twin-b-asks-hooks-wait                       pass
+twin-a-asks-owner-hook-fails                 pass
+twin-b-asks-owner-hook-fails                 pass
+twin-each-asks-once                          deadlock
+twin-opposite-requests                       deadlock
+twin-reentrant-a                             violates RunsWholeA
+twin-reentrant-b                             violates RunsWholeB
+twin-reentrant-refinement-a                  violates refinement
+twin-reentrant-refinement-b                  violates refinement

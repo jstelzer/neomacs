@@ -8,7 +8,7 @@ set -euo pipefail
 jar="${1:?path to tla2tools.jar}"
 shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[[ $# -gt 0 ]] || set -- baseline isolates owners
+[[ $# -gt 0 ]] || set -- baseline isolates owners pool
 out="$(mktemp -d)"
 [[ -z "${TLC_LOGS:-}" ]] || mkdir -p "$TLC_LOGS"
 status=0
@@ -35,7 +35,7 @@ for dir in "$@"; do
     fi
     [[ -z "${TLC_LOGS:-}" ]] || cp "$log" "$TLC_LOGS/"
     want="$verdict${detail:+ $detail}"
-    states="$(grep -o "[0-9]* distinct states found" "$log" | tail -1 | awk '{print $1}')"
+    states="$(grep -o "[0-9]* distinct states found" "$log" | tail -1 | awk '{print $1}' || true)"
     if [[ "$got" == "$want" ]]; then mark=ok; else mark=MISMATCH; status=1; fi
     printf '%-9s %-42s %-40s %s distinct states\n' "$mark" "$dir/$name" "$got" "${states:-?}"
     [[ "$mark" == ok ]] || tail -25 "$log"

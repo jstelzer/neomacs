@@ -20,14 +20,18 @@ Research only. Nothing here is built into Neomacs.
   that fail or wait under a proposal) are its scenarios.
 - `owners/Owners.tla`: policy C of the issue, a single writer per resource:
   a second domain with its own buffer running beside the reference.
-  `MCOwners.tla` holds its scenarios.
+  `MCOwners.tla` holds its scenarios. `owners/Twin.tla` is the same policy
+  with two full domains, each the whole reference; `MCTwin.tla` its scenarios.
+- `pool/Pool.tla`: the worker pool of upstream draft PR eval-exec/neomacs#809
+  as built (`neomacs-worker-run`, `neomacs-worker-wait`, the serial
+  fallback). `MCPool.tla` holds its scenarios.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
   give.
 
 ## Running
 
 ```bash
-research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates] [owners]
+research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates] [owners] [pool]
 ```
 
 TLC 2.19 from `tla2tools.jar` v1.7.4, sha256
@@ -326,9 +330,11 @@ What this says about the policy:
 
 Limits of this model:
 
-- The model is not symmetric. The peer has no hooks, bindings, errors or
-  timers, and only the main domain is checked against the reference. What
-  holds for the main domain as owner is not shown for the peer as owner.
+- `Owners.tla` is not symmetric: its peer has no hooks, bindings, errors or
+  timers, and only the main domain is checked against the reference.
+  `Twin.tla` (below) is symmetric and covers requests only. Leases, shared
+  cells, the serial check and liveness have been run on the asymmetric model
+  alone.
 - `Serializable` is checked at the end of terminating scenarios only, and
   against a reference TLC did not derive from the Baseline.
 - The buffer lease is one value for the whole system. Shared cells are held
@@ -341,3 +347,81 @@ Limits of this model:
 - The liveness scenario has one peer and reads only.
 - How much real Lisp stays inside one owner is the question that decides
   whether this policy is useful, and a model cannot answer it.
+
+### Two full domains
+
+`owners/Twin.tla` instantiates the reference twice, with separate locks,
+buffers, bindings and hooks, and checks each domain against the reference
+with the other hidden. The two halves of the module are the same text with A
+and B exchanged. Requests only.
+
+| Scenario | Result |
+|---|---|
+| One domain asks from the middle of a run, the other only waits (both ways round) | Both domains refine the reference; the edit lands in the owner's buffer; the runs overlap |
+| Same, every change hook waits | Both refine |
+| Same, the owner's before-change hook fails | Both refine |
+| Each asks the other once, one of them after a wait | Deadlock, on the timing where the second leaves its wait before the first asks |
+| Each asks the other in the middle of a run | Deadlock |
+| Same, a blocked domain serves requests | Each domain's wait-free run is broken, and neither refines |
+
+So the request results of `Owners.tla` do not depend on which side is the
+reference. The fourth row is new: a pair of programs that is fine on most
+schedules and deadlocks on one.
+
+## The worker pool as built (upstream draft PR #809)
+
+Read at `ea7f5e8904`: the pull request's description,
+`crates/neovm-worker/src/lisp.rs`, `docs/neovm-worker-isolates.md`,
+`lisp/neomacs-worker.el`, and `maybe_quit` in
+`crates/neovm-eval/src/emacs_core/runtime/eval/command_loop.rs`. Not read:
+`isolate.rs`, `lib.rs`, `transfer.rs`, the tests, the benchmarks.
+
+What it builds, against what `Isolates.tla` models:
+
+- Tasks, a copy boundary, wait, cancel. No buffer snapshot or patch, no
+  channels: the pull request says so. Every proposal result in
+  `Isolates.tla` is therefore about a protocol the RFC describes and nobody
+  has built. None of them is a statement about this code.
+- `neomacs-worker-wait` blocks in 50 ms slices and calls `maybe_quit`
+  between them. It runs no timers and no process filters. In the terms of
+  `Isolates.tla` that is `AwaitRunsCallbacks = FALSE`.
+- A worker sees none of the main isolate's variables or buffers; an owner
+  keeps what earlier tasks set (the pull request's question 2).
+- Without the capability, `neomacs-worker-wait*` applies the function on the
+  main isolate at the time of the wait.
+
+`pool/Pool.tla` models that and nothing more. Results (`pool/expected.txt`):
+
+| Scenario | Result |
+|---|---|
+| A function of its argument alone, run while the command goes on, a timer due | The main isolate refines the reference; the task and the command overlap; pool and fallback agree |
+| A function that reads a variable the command has set | The pool returns the image's value, the fallback the command's |
+| A function that sets a variable | The fallback changes the main isolate's variable; the pool does not |
+| Either of those, the main isolate alone against the reference | Refines: the difference is between the two modes, not from GNU |
+| Two tasks, one sets a variable in its worker, the other returns it, two owners | The second task's value depends on which owner it lands on |
+| Same, each task starts from the image | It does not |
+
+What this says:
+
+- As built, the pool cannot change what legacy Lisp sees: nothing comes back
+  but a return value, and the wait is an ordinary blocking call. In the
+  issue's terms it is T2. That is by construction of the model from the
+  reading above, and TLC confirms the model, not the Rust.
+- "Run serially and return the same values" holds for functions of their
+  arguments. It does not hold for a function that reads or sets global
+  state, and nothing stops a package passing one.
+- Owner state that persists makes a task's value depend on placement.
+- The wait not being a wait is harmless today. It decides two rows of the
+  isolate table as soon as proposals exist: with a blocking `submit_patch`
+  the pair deadlocks, and with a queued one the wait returns before the
+  proposal is settled.
+
+Limits: no errors, cancellation, timeouts or quit; no transfer refusals; one
+variable; a task is at most two operations. Cancelling a running task
+leaves whatever it had set in its owner, which is the persistence case and
+is not separately modelled.
+
+Noticed while reading, outside the model, and not checked by running it:
+`neomacs-worker-pmap` in `lisp/neomacs-worker.el` waits for each chunk's
+task inside the loop that starts it, so as written it runs one task at a
+time.

@@ -1,0 +1,8 @@
+# configuration                               expected outcome
+pure                                         pass
+pure-witness-parallel                        violates NoOverlap
+fallback-reads-global                        violates FallbackAgrees
+fallback-sets-global                         violates FallbackAgrees
+fallback-refinement                          pass
+owner-state-persists                         violates BSeesImage
+owner-state-fresh                            pass
