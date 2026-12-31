@@ -6,7 +6,7 @@ set -euo pipefail
 jar="${1:?path to tla2tools.jar}"
 shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[[ $# -gt 0 ]] || set -- baseline isolates
+[[ $# -gt 0 ]] || set -- baseline isolates owners
 out="$(mktemp -d)"
 status=0
 for dir in "$@"; do

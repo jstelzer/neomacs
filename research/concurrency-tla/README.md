@@ -17,13 +17,16 @@ Research only. Nothing here is built into Neomacs.
   waits), `MCLoop.tla` (a command loop that never ends), `MCRetry.tla` (a
   worker that retries against a buffer that keeps changing) and
   `MCStream.tla` (a worker that never stops proposing) are its scenarios.
+- `owners/Owners.tla`: policy C of the issue, a single writer per resource:
+  a second domain with its own buffer running beside the reference.
+  `MCOwners.tla` holds its scenarios.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
   give.
 
 ## Running
 
 ```bash
-research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates]
+research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates] [owners]
 ```
 
 TLC 2.19 from `tla2tools.jar` v1.7.4, sha256
@@ -214,3 +217,62 @@ Limits of this model:
 - An after-change hook that waits during a patch is not in a scenario.
 - Every statement about GNU here rests on the named probes, one run each on
   one build (`macos-ns`), except the thread order, which was run twelve times.
+
+## Single writer per resource (policy C)
+
+Two domains run Lisp at once, each under its own lock, each the only writer
+of its own buffer. The main domain is the reference, unchanged. The peer is a
+small machine of the same shape: runs of operations between waits. An
+operation on the other domain's buffer is either a request (the owner does it
+on its own stack and the asker blocks) or a lease (the asker takes the buffer
+for the rest of its run and acts on it directly).
+
+Two checks. Locally, with the peer hidden, the main domain refines the
+reference: a request from the peer is an external callback that ran inside a
+wait, and the main domain's own operation on the peer's buffer is Lisp with no
+effect it can see. Globally, a domain that reads the other's buffer twice in
+one run reads the same text (`RepeatableReads`), which the local check cannot
+see.
+
+Results (`owners/expected.txt`):
+
+| Scenario | Result |
+|---|---|
+| Each domain edits its own buffer | Both are in the middle of a run at once. The main domain refines the reference; every invariant holds |
+| The main domain asks the peer to edit, nothing comes back | Works: the edit is made when the peer next waits. Refines the reference |
+| Each asks the other to edit in the middle of a run | Deadlock: each serves requests only in a wait, and neither reaches one |
+| Same, a blocked domain serves requests | No deadlock. The peer's edit runs inside the main domain's wait-free run; not a refinement |
+| The main domain reads the peer's buffer twice in one run, by request | It reads two different texts. The local refinement passes |
+| Same, under a lease | It reads the same text twice; refines the reference. The peer's own edits wait for the run to end |
+| Each takes a lease on the other's buffer after touching its own | Deadlock |
+| The peer leases the main domain's buffer and writes to it | The edit runs none of the buffer's change hooks; not a refinement |
+| The peer serves a request in the middle of a run (negative control) | The peer's run is interrupted |
+
+What this says about the policy:
+
+- Work that stays inside one owner runs in parallel and is unchanged.
+- A request across owners, made by code that is not in a wait, has two
+  answers and both cost something: block, and two domains asking each other
+  deadlock; or serve while blocked, and foreign Lisp runs inside a run that
+  GNU never interrupts.
+- A request gives one operation, not a consistent view. Two reads in one run
+  can differ, and nothing in the asking domain's own trace shows it.
+- A lease gives the consistent view and reintroduces lock order. It does not
+  carry the owner's change hooks, so a write still has to go to the owner.
+
+Limits of this model:
+
+- Only the main domain is checked against the reference. The peer is taken
+  to be symmetric by argument.
+- Each domain owns one buffer. A shared Lisp object or a global variable is
+  not modelled; it would be one more resource with one owner, and legacy Lisp
+  touches global state all the time, so how much real code stays inside one
+  owner is the open question this model does not answer.
+- No global serializability check. `RepeatableReads` is one anomaly, picked
+  by hand; others (a write based on a read that has gone stale) are not
+  looked for.
+- No remedy for the deadlocks is modelled: no lock order, no timeout, no
+  abort and retry of a run that has already had effects.
+- A wait does not have to serve a pending request before it ends, and the
+  last wait of the main thread stands for the command loop.
+- Safety and deadlock only; no liveness property.
