@@ -4,6 +4,16 @@ Research only. Nothing here is built into Neomacs.
 
 ## Layout
 
+- `plan/`: the earlier research plan for issue #3, a source inspection of
+  where the runtime already draws boundaries, four GNU probes, and a small
+  TLC calibration (`HookTrace.tla`, three configurations) of hook order
+  against a second Lisp thread. Written before the models here and kept as
+  it was. Where the two differ, this README is the later one: the plan
+  lists six policies and proposes module names that were not used, records
+  a different `tla2tools.jar`, and its Neomacs observations and line
+  anchors are from the tree at `1e423c3031`. `run.sh` does not run it; its
+  three configurations were rerun with the TLC pinned here and gave the
+  verdicts and state counts in `plan/evidence.md`.
 - `oracle/worker-pool.el`, `worker-pool.neo809.out`: probes of the worker
   pool in upstream draft PR #809, and their output on a build of it.
 - `oracle/reentry.el`: probes for where GNU Emacs lets other Lisp run inside
