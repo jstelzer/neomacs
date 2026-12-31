@@ -45,6 +45,13 @@ CONSTANTS
     \*   "all":   it may not end while any is pending.
     \*   "batch": it takes up at most Batch of them and may then end.
     DrainPolicy, Batch,
+    \* Open: after which outcomes a worker's "retry" starts again.
+    \*   "unpublished": only where the text did not change (rejected,
+    \*                  aborted, or failed in a before-change hook).
+    \*   "any-failure": after anything but a clean success.  Negative
+    \*                  control: that includes a proposal whose text went in
+    \*                  and whose after-change hook then failed.
+    RetryOn,
     \* Open: whether proposals are taken up in the order they were submitted.
     Fifo,
     \* How the revision is told.  "counter": a count of changes, as the ABI
@@ -94,7 +101,8 @@ wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited,
 VARIABLES
     rev,        \* [buf: changes so far, snap: [Tasks -> the count each snapshot
                 \* was taken at], aba: a proposal was taken up as current
-                \* though the count had moved]
+                \* though the count had moved, clean: tasks one of whose
+                \* proposals changed the text and had its hooks return]
     sched       \* [served: proposals taken up in the present wait,
                 \*  queue: pending proposals in the order submitted]
 
@@ -131,7 +139,7 @@ IsoInit ==
     /\ results = [k \in Tasks |-> <<>>]
     /\ awaited = {}
     /\ cut = [k \in Tasks |-> "clean"]
-    /\ rev = [buf |-> 0, snap |-> [k \in Tasks |-> 0], aba |-> FALSE]
+    /\ rev = [buf |-> 0, snap |-> [k \in Tasks |-> 0], aba |-> FALSE, clean |-> {}]
     /\ sched = [served |-> 0, queue |-> <<>>]
 
 -----------------------------------------------------------------------------
@@ -187,7 +195,9 @@ WResume(k) ==
 WRetry(k) ==
     /\ WLive(k) /\ WCur(k).op \in {"retry", "again"}
     /\ pstate[k] \in Settled
-    /\ IF WCur(k).op = "again" \/ pstate[k] # "applied"
+    /\ IF \/ WCur(k).op = "again"
+          \/ RetryOn = "any-failure" /\ pstate[k] # "applied"
+          \/ RetryOn = "unpublished" /\ pstate[k] \in {"rejected", "aborted", "failed"}
        THEN /\ wpc' = [wpc EXCEPT ![k] = WCur(k).arg]
             /\ pstate' = [pstate EXCEPT ![k] = "none"]
        ELSE /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
@@ -430,7 +440,8 @@ Derived ==
                snap |-> [k \in Tasks |->
                            IF counting /\ snapped(k) THEN rev.buf ELSE rev.snap[k]],
                aba  |-> rev.aba \/ (counting /\ \E k \in Tasks :
-                                        began(k) /\ rev.snap[k] # rev.buf)]
+                                        began(k) /\ rev.snap[k] # rev.buf),
+               clean |-> rev.clean \cup {k \in Tasks : pstate'[k] = "finished"}]
     /\ sched' =
          [served |-> IF DrainPolicy # "batch" \/ left THEN 0
                      ELSE IF \E k \in Tasks : taken(k) THEN sched.served + 1
@@ -511,6 +522,9 @@ Settles ==
 
 \* The text check never accepted a proposal the counter would have refused.
 NoABA == ~rev.aba
+
+\* "Applied" is said only of a proposal whose hooks returned.
+AppliedMeansComplete == \A k \in Tasks : pstate[k] = "applied" => k \in rev.clean
 
 \* A task that keeps trying gets its change in.
 EventuallyApplied ==

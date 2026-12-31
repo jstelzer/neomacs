@@ -19,6 +19,10 @@ MCPatchBuf  == [k \in MCTasks |-> "b1"]
 MCPatchTok  == [k \in MCTasks |-> "W"]
 MCPatchKind == [k \in MCTasks |-> "append"]
 
+\* The same worker, written to try again when it is not told "applied".
+MCTaskProgRetry ==
+    [k \in MCTasks |-> << Op("snap", None), Op("submit", None), Op("retry", 1) >>]
+
 HookWaits   == << Op("wait", None) >>
 HookSignals == << Op("signal", None) >>
 
@@ -29,6 +33,9 @@ AckMatchesEffect ==
     \A k \in MCTasks :
         /\ pstate[k] \in {"applied", "hookfailed"} => InText(k)
         /\ pstate[k] \in {"failed", "rejected", "aborted"} => ~InText(k)
+
+\* One logical operation changes the text once.
+PublishedOnce == Cardinality({i \in 1..Len(text["b1"]) : text["b1"][i] = "W"}) <= 1
 
 \* Witnesses: each must be VIOLATED.
 NoPatchFailed     == pstate["w1"] # "failed"

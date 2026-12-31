@@ -54,3 +54,7 @@ stream-batch-no-fifo-loop-and-timer          pass
 stream-all-starves-proposal                  violates liveness
 stream-all-fifo-settles                      pass
 stream-all-fifo-starves-command-loop         violates liveness
+patchhook-retry-unpublished-only             pass
+patchhook-retry-any-failure-republishes      violates PublishedOnce
+patchhook-control-dishonest-ack-after-hook   violates AppliedMeansComplete
+patchhook-dishonest-ack-after-hook-old-check pass

@@ -8,7 +8,7 @@ set -euo pipefail
 jar="${1:?path to tla2tools.jar}"
 shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[[ $# -gt 0 ]] || set -- baseline isolates owners pool
+[[ $# -gt 0 ]] || set -- baseline isolates owners pool lineages
 out="$(mktemp -d)"
 [[ -z "${TLC_LOGS:-}" ]] || mkdir -p "$TLC_LOGS"
 status=0

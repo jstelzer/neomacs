@@ -22,6 +22,8 @@ Research only. Nothing here is built into Neomacs.
   a second domain with its own buffer running beside the reference.
   `MCOwners.tla` holds its scenarios. `owners/Twin.tla` is the same policy
   with two full domains, each the whole reference; `MCTwin.tla` its scenarios.
+- `lineages/Lineages.tla`: candidate G of the issue, forkable copy-on-write
+  lineages. `MCLineages.tla` holds its scenarios.
 - `pool/Pool.tla`: the worker pool of upstream draft PR eval-exec/neomacs#809
   as built (`neomacs-worker-run`, `neomacs-worker-wait`, the serial
   fallback). `MCPool.tla` holds its scenarios.
@@ -31,7 +33,7 @@ Research only. Nothing here is built into Neomacs.
 ## Running
 
 ```bash
-research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates] [owners] [pool]
+research/concurrency-tla/run.sh /path/to/tla2tools.jar [baseline] [isolates] [owners] [pool] [lineages]
 ```
 
 TLC 2.19 from `tla2tools.jar` v1.7.4, sha256
@@ -156,6 +158,9 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | A before-change hook fails under a proposal | The text does not change and the worker is told so ("failed"). Refines the reference |
 | An after-change hook fails under a proposal | The text has changed and the worker is told that the hook failed ("hookfailed"), not that all went well |
 | Either, with the acknowledgment not tied to the outcome (negative control; this was the model until a review caught it) | The worker is told "applied" and the buffer is unchanged |
+| A worker that retries after anything but a clean success, an after-change hook fails | The text went in, the worker is told the hook failed, it retries, and the text goes in twice |
+| Same, retrying only where the text did not change | Once |
+| "Applied" said of a proposal whose after-change hook failed (negative control) | Caught by a check that the hooks returned. The earlier check, which looked only for the token in the text, passes it |
 | Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
 | Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 
@@ -188,6 +193,11 @@ Three things the refinement alone does not show:
 - "Applied" has to mean the text changed and the hooks returned. A proposal
   can end three other ways once the main isolate has taken it up, and the
   ABI's `PatchResult` has two cases.
+- Failing to complete is not failing to commit. A caller has to be able to
+  tell "the text changed and a hook failed" from "nothing changed", because
+  retrying is safe only for the second. A before-change hook that failed
+  may itself have had effects; retrying repeats those, and this model has
+  no effect in a hook to show it.
 - Validation and the text change are separate steps, with the before-change
   hooks between them. They must be indivisible to the proposal, or the
   revision must be checked at the text change.
@@ -425,3 +435,84 @@ Noticed while reading, outside the model, and not checked by running it:
 `neomacs-worker-pmap` in `lisp/neomacs-worker.el` waits for each chunk's
 task inside the loop that starts it, so as written it runs one task at a
 time.
+
+## Forkable copy-on-write lineages (candidate G)
+
+`lineages/Lineages.tla`. A lineage is a Lisp world of its own. Objects are
+versions in a store that is never written in place; a lineage's view says
+which version each of its names refers to. A child starts from its parent's
+view and buffer at a cut. Lineages send values, publish buffer text to the
+root against the revision they forked from, hand over one exclusive
+capability, and retire.
+
+Checks: `CoherentCut` (a child starts from a state its parent was actually
+in: the parent's states are recorded and the child's origin must be one of
+them), `LocalPhysics` (every name holds what that lineage's own history says
+it holds: inherited, written there, or received), `AliasesHold`, `NoDangling`,
+`NoDuplicateEffect`, `HooksAccounted`, `NoLostPublished`, `OneHolder`.
+
+Results (`lineages/expected.txt`):
+
+| Scenario | Result |
+|---|---|
+| A child writes through one of two aliases; parent and sibling read | The child sees the write through both; nobody else sees it. Every check holds |
+| Negative controls: the write reaches one alias only; the write goes into the shared version | Aliases split; a sibling's name changes under it |
+| GNU `make-thread` lowered onto a lineage | The parent does not see what the child set. Fails `thread-shares-object-identity` and `thread-setq-of-global-is-shared`, as the isolate lowering does |
+| Fork while the parent changes a value and its buffer | The child starts from a state the parent was in |
+| Negative control: values and text copied at two moments | It starts from a pair the parent never held |
+| Fork between an edit and its after-change hook, only between commands allowed | The fork waits for the hook; every check holds |
+| Same, allowed anywhere, the child does not inherit the rest of the command | The child's buffer has an edit whose hook never ran there |
+| Same, the child inherits it, any lineage may act outside itself | The hook's external effect happens twice |
+| Same, only the root may act outside itself | Every check holds; the child's hook ran without its effect |
+| Two siblings edit the inherited buffer and publish, revision checked | One is accepted, one is told it was rejected; nothing acknowledged is lost |
+| Negative control: publication unchecked | An acknowledged edit is overwritten |
+| Same checked publication, any lineage may act outside itself | The hook's effect happens in the child and again in the root when the edit arrives |
+| A lineage makes a value, sends it and retires; copy | The receiver reads it; the sender's storage is given back |
+| Same, by handle, storage given back at the last reference | Every check holds |
+| Negative control: by handle, storage given back when its maker retires | A handle in flight points at reclaimed storage |
+| The capability goes root to child to child; messages may be delivered again | One holder at a time, by epoch |
+| Negative control: an old message is honoured | Two holders |
+| One lineage blocks on a message that never comes | Its sibling finishes |
+
+What this says about the candidate:
+
+- The contract in the issue is consistent: with the cut between commands,
+  copy on write, checked publication, effects owned by the root, storage
+  held to the last reference and epochs on the capability, every check
+  holds, and each negative control the issue asks for fails its check.
+- The fork point is the hard part, as the issue expected. A cut inside a
+  command has no good answer for the rest of that command: drop it and the
+  child has an edit with no hook, keep it and the hook runs in two worlds.
+  Only a rule about who may act outside a lineage makes the second
+  tolerable, and that rule changes what a hook does in a child.
+- Publication has the same shape as the RFC's proposals: a revision check,
+  a rejection the loser has to handle, and the owner's hooks running again
+  for text that already had its hooks run where it was written. External
+  effects in hooks are therefore the same question under G as under the
+  RFC, and the same answer (one owner for effects) is needed.
+- G does not rescue `make-thread`. Divergence is the point of a lineage and
+  shared mutation is the point of a Lisp thread.
+- What G adds over isolates is the coherent inherited world with aliases
+  intact. That is checked here. What it costs (memory, the fork itself) is
+  not something a model of this kind can say.
+
+Limits of this model:
+
+- A lineage's own run is one operation at a time by construction. It is
+  NOT checked against `Baseline.tla`: no waits, timers, bindings or errors
+  inside a lineage, so "each lineage refines the reference from its fork
+  snapshot" is assumed, not shown.
+- One buffer per lineage, three names, two cells, no cycles. An object is
+  one value: no cons structure, so "aliases through a cyclic graph" is not
+  covered.
+- Publication is the whole buffer against one revision, to the root only.
+  No sibling-to-sibling publication, no merge, no retry.
+- A child forked mid-command inherits pending hooks, not a continuation:
+  bindings, handlers and the rest of the command are not modelled.
+- One capability, no external resource behind it, no effect through it.
+- Messages are never lost and never reordered in a way that matters here;
+  only capability messages can be delivered twice. No bounded queues, no
+  cancellation, no authorization.
+- Reclamation is a set of versions marked as given back. Nothing about when
+  a collector could know.
+- No liveness property; a lineage blocked for ever is allowed.

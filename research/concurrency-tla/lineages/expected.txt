@@ -1,0 +1,29 @@
+# configuration                               expected outcome
+alias                                        pass
+alias-witness-local-write                    violates NoLocalAliasWrite
+alias-control-one-alias                      violates AliasesHold
+alias-control-one-alias-physics              violates LocalPhysics
+alias-control-in-place                       violates LocalPhysics
+alias-legacy-thread                          violates ParentSeesChild
+cut                                          pass
+cut-anywhere                                 pass
+cut-control-torn                             violates CoherentCut
+mid-quiescent                                pass
+mid-anywhere-child-drops-hook                violates HooksAccounted
+mid-anywhere-child-continues-inherit         violates NoDuplicateEffect
+mid-anywhere-child-continues-owner           pass
+publish                                      pass
+publish-witness-rejection                    violates NoRejection
+publish-control-unchecked                    violates NoLostPublished
+publish-effects-inherit                      violates NoDuplicateEffect
+send-copy                                    pass
+send-copy-witness-receipt                    violates NoReceipt
+send-copy-witness-reclaim                    violates NoReclaim
+send-handle                                  pass
+send-copy-eager-reclaim                      pass
+send-handle-control-eager-reclaim            violates NoDangling
+cap                                          pass
+cap-witness-handover                         violates NoHandover
+cap-redelivery                               pass
+cap-control-stale-epoch                      violates OneHolder
+block-witness-sibling-progress               violates NoSiblingProgress
