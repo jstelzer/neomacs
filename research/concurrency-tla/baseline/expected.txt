@@ -1,0 +1,13 @@
+# configuration                      expected outcome
+timer-reference                      pass
+timer-witness-sees-binding           violates NoTimerSeesCommandBinding
+timer-witness-set-hits-binding       violates NoTimerSetHitsBinding
+timer-witness-set-undone             violates NoSetUndoneAtExit
+timer-witness-edit-interleaved       violates NoEditInterleaved
+timer-control-preempt                violates NoPreemptionOutsideWaits
+timer-control-leak-buffer            violates TimerBufferRestored
+threads-reference                    pass
+threads-witness-run-to-completion    violates NoRunToCompletionAfterYield
+threads-witness-main-first           violates NoMainFirstThroughout
+threads-witness-alternation          violates NoStrictAlternation
+threads-control-share-bindings       violates ThreadBindingIsolation
