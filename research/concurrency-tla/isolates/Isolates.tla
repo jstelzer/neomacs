@@ -38,7 +38,10 @@ CONSTANTS
     SyncSubmit,
     \* Open: whether task-await on the main isolate is a wait in the GNU
     \* sense, one that runs timers and applies proposals.
-    AwaitRunsCallbacks
+    AwaitRunsCallbacks,
+    \* Open: whether a wait may end while a proposal is still pending.  TRUE:
+    \* it may not, as a GNU wait runs the timers that are due.
+    WaitDrains
 
 VARIABLES
     wpc,        \* [Tasks -> Nat]: 0 before the task is spawned
@@ -47,9 +50,11 @@ VARIABLES
     base,       \* [Tasks -> Seq(token)]: the snapshot the task holds
     pstate,     \* [Tasks -> "none" | "pending" | "applying" | "applied" | "rejected"]
     wlog,       \* what worker code observed; no GNU observer sees this
-    midSnap     \* history: a snapshot was taken in the middle of a run
+    midSnap,    \* history: a snapshot was taken in the middle of a run
+    results,    \* [Tasks -> Seq(token)]: the value task-await returned
+    awaited     \* tasks whose task-await has returned
 
-wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap>>
+wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited>>
 
 PatchProg(k) == << Op("setbuf", PatchBuf[k]), Op("edit", PatchTok[k]) >>
 
@@ -70,6 +75,8 @@ IsoInit ==
     /\ pstate = [k \in Tasks |-> "none"]
     /\ wlog = <<>>
     /\ midSnap = FALSE
+    /\ results = [k \in Tasks |-> <<>>]
+    /\ awaited = {}
 
 -----------------------------------------------------------------------------
 (* The worker isolate.  Nothing here holds or waits for the Lisp lock. *)
@@ -95,7 +102,7 @@ WStep(k) ==
           /\ wlog' = Append(wlog, WEntry(k, "read", wglobal[k], global))
           /\ UNCHANGED <<base, wheap, midSnap>>
     /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
-    /\ UNCHANGED <<wglobal, pstate>>
+    /\ UNCHANGED <<wglobal, pstate, results, awaited>>
     /\ UNCHANGED vars
 
 WSubmit(k) ==
@@ -103,7 +110,7 @@ WSubmit(k) ==
     /\ pstate[k] = "none"
     /\ pstate' = [pstate EXCEPT ![k] = "pending"]
     /\ wpc' = [wpc EXCEPT ![k] = IF SyncSubmit THEN @ ELSE @ + 1]
-    /\ UNCHANGED <<wheap, wglobal, base, wlog, midSnap>>
+    /\ UNCHANGED <<wheap, wglobal, base, wlog, midSnap, results, awaited>>
     /\ UNCHANGED vars
 
 WResume(k) ==
@@ -111,7 +118,7 @@ WResume(k) ==
     /\ WLive(k) /\ WCur(k).op = "submit"
     /\ pstate[k] \in {"applied", "rejected"}
     /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
-    /\ UNCHANGED <<wheap, wglobal, base, pstate, wlog, midSnap>>
+    /\ UNCHANGED <<wheap, wglobal, base, pstate, wlog, midSnap, results, awaited>>
     /\ UNCHANGED vars
 
 -----------------------------------------------------------------------------
@@ -137,7 +144,7 @@ MainExec(th) ==
             /\ wpc' = [wpc EXCEPT ![k] = 1]
             /\ wheap' = [wheap EXCEPT ![k] = heap[Space(th)]]
             /\ wglobal' = [wglobal EXCEPT ![k] = global]
-            /\ UNCHANGED <<base, pstate, wlog, midSnap>>
+            /\ UNCHANGED <<base, pstate, wlog, midSnap, results, awaited>>
        ELSE UNCHANGED wvars
 
 \* The main isolate takes up a proposal whose revision is still current.
@@ -153,7 +160,7 @@ BeginApply(th, k) ==
                    Append(@, Frame("timer", k, PatchProg(k), curbuf[th]))]
     /\ UNCHANGED <<running, started, done, armed, arrived, heap, binds, global,
                    curbuf, text, log, open, preempted, bufLeak>>
-    /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap>>
+    /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited>>
 
 Reject(th, k) ==
     /\ Holds(th) /\ ~AtEnd(th)
@@ -162,7 +169,7 @@ Reject(th, k) ==
     /\ CallbacksAllowed(th)
     /\ CheckVersion /\ ~Current(k)
     /\ pstate' = [pstate EXCEPT ![k] = "rejected"]
-    /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap>>
+    /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited>>
     /\ UNCHANGED vars
 
 \* The patch itself: the text becomes what the worker computed from its
@@ -190,7 +197,7 @@ MainPop(th) ==
     /\ PopTimer(th)
     /\ IF InPatch(th)
        THEN /\ pstate' = [pstate EXCEPT ![Top(th).id] = "applied"]
-            /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap>>
+            /\ UNCHANGED <<wpc, wheap, wglobal, base, wlog, midSnap, results, awaited>>
        ELSE UNCHANGED wvars
 
 MainFire(th, tm) ==
@@ -199,12 +206,21 @@ MainFire(th, tm) ==
     /\ FireTimer(th, tm)
     /\ UNCHANGED wvars
 
-\* task-await is written Op("wait", task): it ends when the task has.
+\* task-await is written Op("wait", task): it ends when the task has, and
+\* returns what the task computed.  Here that is the snapshot it took, so
+\* the value shows which buffer state the worker saw.
 MainFinishWait(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ CurOp(th).op = "wait"
+    /\ WaitDrains =>
+          ~(CallbacksAllowed(th) /\ \E k \in Tasks : pstate[k] = "pending")
     /\ FinishWait(th)
-    /\ IF CurOp(th).arg = None THEN TRUE ELSE WDone(CurOp(th).arg)
-    /\ UNCHANGED wvars
+    /\ IF CurOp(th).arg = None
+       THEN UNCHANGED wvars
+       ELSE LET k == CurOp(th).arg IN
+            /\ WDone(k)
+            /\ results' = [results EXCEPT ![k] = base[k]]
+            /\ awaited' = awaited \cup {k}
+            /\ UNCHANGED <<wpc, wheap, wglobal, base, pstate, wlog, midSnap>>
 
 IsoFinished ==
     /\ started = done
@@ -226,6 +242,9 @@ IsoNext ==
 
 IsoSpec == IsoInit /\ [][IsoNext]_<<vars, wvars>>
 
+\* The same, where the system does not simply stop while a step is possible.
+FairIsoSpec == IsoSpec /\ WF_<<vars, wvars>>(IsoNext)
+
 -----------------------------------------------------------------------------
 (***************************************************************************)
 (* The compatibility claim.  What the main isolate does, seen without the  *)
@@ -246,5 +265,16 @@ RefinesBaseline == B!Spec
 
 \* A worker's snapshot is of a state some GNU Lisp could have observed.
 SnapshotsConsistent == ~midSnap
+
+\* When task-await has returned, the task's proposal is no longer in doubt.
+AwaitedTaskSettled ==
+    \A k \in awaited : pstate[k] \notin {"pending", "applying"}
+
+\* Refinement is a safety property and the reference lets a wait skip what
+\* is due, so it holds of a main isolate that never applies anything.  This
+\* is the property that does not.
+Settles ==
+    \A k \in Tasks :
+        (pstate[k] = "pending") ~> (pstate[k] \in {"applied", "rejected"})
 
 =============================================================================

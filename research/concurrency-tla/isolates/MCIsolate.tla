@@ -1,6 +1,7 @@
 ----------------------------- MODULE MCIsolate ------------------------------
 (* A command that starts a worker, edits, waits, mutates a cons cell the   *)
-(* worker was given, edits again and awaits the worker.  The worker        *)
+(* worker was given, makes two edits with nothing between them, awaits the *)
+(* worker and returns to the command loop (the last wait).  The worker     *)
 (* mutates its cell, reads the variable, snapshots the buffer and proposes *)
 (* an append.                                                              *)
 EXTENDS Isolates
@@ -18,8 +19,9 @@ MCThreadProg ==
     [t \in MCThreads |->
         << Op("nop", "w1"), Op("set", "command"), Op("edit", "a"),
            Op("wait", None),
-           Set("command"), Get, Op("edit", "b"),
-           Op("wait", "w1") >>]
+           Set("command"), Get, Op("edit", "b"), Op("edit", "c"),
+           Op("wait", "w1"),
+           Op("wait", None) >>]
 
 MCTimerProg == [t \in MCTimers |-> <<>>]
 
@@ -46,4 +48,11 @@ NoHeapDivergence ==
 NoStaleGlobal ==
     \A i \in 1..Len(wlog) :
         ~(wlog[i].kind = "read" /\ wlog[i].val # wlog[i].aux)
+
+\* No GNU Lisp runs between the command's edits "b" and "c", so none can
+\* see text that ends in "b".  The value task-await returns must not have
+\* been computed from such text.
+ResultsNotTorn ==
+    \A k \in awaited :
+        LET r == results[k] IN Len(r) = 0 \/ r[Len(r)] # "b"
 =============================================================================

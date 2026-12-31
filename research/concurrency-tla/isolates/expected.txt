@@ -1,6 +1,5 @@
 # configuration                             expected outcome
 compatible                                 pass
-compatible-queued-submit                   pass
 witness-patch-applied                      violates NoPatchApplied
 witness-patch-rejected                     violates NoPatchRejected
 witness-heap-divergence                    violates NoHeapDivergence
@@ -13,5 +12,11 @@ open-patch-without-hooks                   violates HookSynchronous
 open-patch-without-hooks-refinement        violates refinement
 open-snapshot-anywhere                     violates SnapshotsConsistent
 open-snapshot-anywhere-refinement          pass
+open-snapshot-anywhere-result              violates ResultsNotTorn
 open-await-not-a-wait                      deadlock
-open-await-not-a-wait-queued-submit        pass
+open-queued-submit                         pass
+open-queued-submit-await-not-a-wait-unsettled violates AwaitedTaskSettled
+open-queued-submit-await-not-a-wait        pass
+open-waits-do-not-drain-refinement         pass
+open-waits-do-not-drain-liveness           violates liveness
+open-waits-do-not-drain-blocking-submit    pass

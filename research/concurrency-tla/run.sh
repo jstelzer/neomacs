@@ -23,6 +23,8 @@ for dir in "$@"; do
       got="violates $(awk '{print $2}' <<<"$violated")"
     elif grep -q "Action property .* is violated" "$log"; then
       got="violates refinement"
+    elif grep -q "Temporal properties were violated" "$log"; then
+      got="violates liveness"
     elif grep -q "Deadlock reached" "$log"; then
       got="deadlock"
     else

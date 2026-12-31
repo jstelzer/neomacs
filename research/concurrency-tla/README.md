@@ -38,6 +38,8 @@ TLC 2.19 from `tla2tools.jar` v1.7.4, sha256
 - `isolates/open-*`: one choice the RFC leaves open, set the other way.
 - `violates refinement`: TLC found a step of the main isolate that is not a
   step of the reference. `deadlock`: TLC found a state with no next step.
+  `violates liveness`: TLC found a fair behaviour in which something that
+  must eventually happen never does.
 
 ## What the reference assumes
 
@@ -98,31 +100,53 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 
 | Setting | Result |
 |---|---|
-| Proposals applied only inside a wait, change hooks run, revision checked | Refines the reference; all its invariants hold |
+| Proposals applied only inside a wait, change hooks run, revision checked, a wait does not end with a proposal pending | Refines the reference; all its invariants hold; every proposal is eventually applied or rejected |
 | Revision check off (negative control) | An edit is lost; not a refinement |
 | Proposals applied at any safepoint (RFC 8.4.3) | Lisp runs inside a wait-free run of the command; not a refinement |
 | Applying a patch does not run change hooks | An edit with no hook; not a refinement |
-| Snapshot allowed mid-command | Still a refinement. The worker holds a state no GNU Lisp could observe |
+| Snapshot allowed mid-command | Still a refinement. `task-await` returns a value computed from text no GNU Lisp could see |
 | `task-await` is not a wait, `submit_patch` blocks | Deadlock: the worker waits for a result the awaiting main isolate never produces |
-| `task-await` is not a wait, `submit_patch` queues | No deadlock; refines the reference |
+| `task-await` is not a wait, `submit_patch` queues | No deadlock, refines, proposals settle. `task-await` returns while the proposal is still pending |
+| `submit_patch` queues, `task-await` is a wait that drains | `task-await` returns only after the proposal is applied or rejected |
+| A wait may end with a proposal pending, `submit_patch` queues | Refines the reference. A proposal stays pending for ever |
+| A wait may end with a proposal pending, `submit_patch` blocks | Proposals settle, because the awaited worker cannot finish until its proposal does |
+
+Three things the refinement alone does not show:
+
+- It hides the workers. What a worker saw reaches GNU-visible Lisp through
+  the value `task-await` returns, and that value is checked separately
+  (`ResultsNotTorn`).
+- With a queued `submit_patch` the worker learns that its proposal was
+  submitted, not that it was committed. Only the main isolate's `task-await`
+  can tell the two apart, and only if it applies pending proposals before it
+  returns (`AwaitedTaskSettled`).
+- It is a safety property over a reference that lets a wait skip what is due,
+  so it holds of a main isolate that never applies a proposal. `Settles` is
+  the liveness property that fails there. It is checked under weak fairness
+  of the whole next-state relation: the system does not stop while a step is
+  possible.
 
 Witnesses that are properties of the design, not defects: a proposal can be
 applied; a proposal can be rejected; the worker's cell and the command's cell
 hold different values at once; the worker reads the variable's old value after
-the command's `setq`. The last two are what `thread-shares-object-identity`
-and `thread-setq-of-global-is-shared` rule out for `make-thread`, so a GNU Lisp
-thread cannot be run as a worker isolate.
+the command's `setq`. The last two are what the probes
+`thread-shares-object-identity` and `thread-setq-of-global-is-shared` show
+`make-thread` not doing in the cases probed, so a GNU Lisp thread run as a
+worker isolate would fail those two probes.
 
 Limits of this model:
 
 - A patch is "append one token to the snapshot". Real deltas, point, markers,
   text properties and narrowing are not modelled.
-- A worker's result reaches the main isolate only as a patch. The value
-  `task-await` returns is not modelled.
+- The value `task-await` returns is the worker's snapshot, nothing else.
+- A task the main isolate never awaits is not in the scenario. Its proposal
+  settles only if the main isolate reaches another wait.
 - No cancellation, deadlines, channels or `select` (RFC 8.4.4, 8.4.5).
 - A rejected proposal is dropped; the rebase and retry the ABI comment
   describes is not modelled.
-- Safety and deadlock only. No liveness property is checked, so "a proposal is
-  eventually applied or rejected" is not established.
-- The reference lets a wait skip a due timer, so the refinement would also
-  pass a design that starved proposals.
+- The reference itself still lets a wait skip a due timer. Tightening it
+  needs a probe for when GNU runs a due timer and when it does not.
+- The scenario ends at a wait, standing for the command loop. `Settles` says
+  nothing about how long a proposal waits for one.
+- Every statement about GNU here rests on the named probes, one run each on
+  one build (`macos-ns`), except the thread order, which was run twelve times.
