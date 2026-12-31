@@ -48,8 +48,10 @@ CONSTANTS
     \* Open: after which outcomes a worker's "retry" starts again.
     \*   "unpublished": only where the text did not change (rejected,
     \*                  aborted, or failed in a before-change hook).
-    \*   "conflict":    only where the proposal never reached a hook
-    \*                  (rejected or aborted).
+    \*   "conflict":    where the revision had moved, whenever that was
+    \*                  found (rejected or aborted).  An abort is found at
+    \*                  the text change, after the before-change hook ran.
+    \*   "rejected":    only where the proposal was refused before any hook.
     \*   "any-failure": after anything but a clean success.  Negative
     \*                  control: that includes a proposal whose text went in
     \*                  and whose after-change hook then failed.
@@ -204,6 +206,7 @@ WRetry(k) ==
           \/ RetryOn = "any-failure" /\ pstate[k] # "applied"
           \/ RetryOn = "unpublished" /\ pstate[k] \in {"rejected", "aborted", "failed"}
           \/ RetryOn = "conflict" /\ pstate[k] \in {"rejected", "aborted"}
+          \/ RetryOn = "rejected" /\ pstate[k] = "rejected"
        THEN /\ wpc' = [wpc EXCEPT ![k] = WCur(k).arg]
             /\ pstate' = [pstate EXCEPT ![k] = "none"]
        ELSE /\ wpc' = [wpc EXCEPT ![k] = @ + 1]

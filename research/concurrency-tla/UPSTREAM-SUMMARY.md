@@ -23,17 +23,20 @@ Read: the description, `lisp.rs`, `isolate.rs` (`run_call`), `transfer.rs`
 `lisp/neomacs-worker.el`, `maybe_quit`. Not read: `lib.rs`, the tests, the
 benchmarks.
 
-**It cannot disturb legacy Lisp.** Nothing comes back but the value the wait
-returns, and the wait is an ordinary blocking call. Modelled, the main
-isolate does exactly what the serialized reference does.
+**As modelled, it does not change what legacy Lisp observes.** The API is
+opt-in, nothing comes back but the value the wait returns, and the wait is
+an ordinary blocking call. On the legacy observations the reference covers
+(order of edits, hooks, timers, bindings), the main isolate with the pool
+beside it does what the reference does.
 
 Three things a package author would want stated. All are predictions from
 the source. **None has been run.**
 
 1. *The serial fallback is equivalent only for some functions.* The
-   description says the fallback returns the same values. That needs the
-   function to depend on nothing but its arguments, and not on their
-   identity:
+   description says the fallback returns the same values. That needs a
+   function that depends only on the values of its arguments: not on global
+   state, not on their identity, not on when they are captured, and whose
+   arguments and result can all be copied:
    - a function that reads or sets a global sees the worker's image in one
      mode and the caller's state in the other;
    - arguments are copied one by one and shared structure is duplicated, so
@@ -48,9 +51,11 @@ the source. **None has been run.**
 3. *A result that cannot be copied back is found after the function ran.*
    `run_call` applies, then encodes. With `:fallback t`, `neomacs-worker-pmap`
    catches that transfer error and applies the function again on the main
-   isolate. If the function wrote a file or started a process, that happens
-   twice. An argument that cannot be copied is refused before anything
-   runs, so that path runs once.
+   isolate. In the model the function's effect outside its heap then
+   happens twice. Whether a worker in #809 can in fact write a file or
+   start a process was not tested, so this is not a claim of a filesystem
+   or subprocess defect. An argument that cannot be copied is refused
+   before anything runs, so that path runs once.
 
 Two small things seen while reading: `neomacs-worker-pmap` waits for each
 task inside the loop that starts it, so it appears to run one task at a
@@ -62,8 +67,9 @@ description says the properties are dropped.
 #809 does not build this, and says so. These are constraints for when it is
 built, each with a failing configuration and the passing one beside it.
 
-**Where a proposal may be applied.** GNU lets other Lisp run only where the
-running code waits. A VM safepoint is not such a place. Applying a proposal
+**Where a proposal may be applied.** In the probed cases (timers, process
+filters, Lisp threads), GNU lets that other Lisp run only where the running
+code waits or yields. A VM safepoint is not such a place. Applying a proposal
 at a safepoint puts Lisp inside a stretch of a command that GNU never
 interrupts. Applying only inside a wait keeps the reference.
 (`open-apply-at-safepoint`, `compatible`)
@@ -88,10 +94,13 @@ revision had moved. `PatchResult` has `Applied` and `Rejected`.
 - A worker that retries only where the text did not change can still repeat
   whatever the before-change hook did before it raised.
   (`before-effect-retry-unpublished`)
-- Retrying only on a revision conflict is safe in both.
-  (`before-effect-retry-conflict-only`)
-So a caller needs to learn three things: did the text change, did the hooks
-return, is a retry safe.
+- A revision conflict is not one thing either. Found before any hook ran, a
+  retry repeats nothing. Found at the text change, the before-change hook
+  has already run, and a retry repeats what it did.
+  (`race-abort-retry-repeats-hook-effect`, `race-retry-rejected-only`)
+So: a rejection before any effectful code has run is retryable. Anything
+later may need reconciliation, not a blind retry. A caller needs to learn
+three things: did the text change, did hooks run, did they return.
 
 **`task-await` and `submit_patch`.** #809's wait polls for quit and runs no
 timers. That is fine today. If a proposal can only be applied inside a wait,
@@ -142,7 +151,8 @@ fork inside a command either drops the rest of the command or runs its
 hooks in two worlds. Publication back to the parent has the same four
 outcomes as a proposal. It does not give `make-thread` either.
 
-What recurred under all three: other Lisp can enter only at waits; the
+What recurred under all three: the asynchronous callbacks and cooperative
+thread switches we modelled can enter only at waits; the
 owner's hooks must run with the owner; completion and commit are separate;
 serving others competes with the owner's own loop.
 
@@ -153,9 +163,9 @@ research/concurrency-tla/run.sh /path/to/tla2tools.jar
 ```
 
 TLC 2.19, `tla2tools.jar` v1.7.4, sha256
-`936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`. 189
+`936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`. 191
 configurations, each with an expected verdict in `*/expected.txt`: a pass, or
-a named violation for a negative control or a witness. Sixteen
+a named violation for a negative control or a witness. Seventeen
 counterexample traces are in `traces/`. `README.md` has every table, the
 oracle provenance and the limits of each model.
 

@@ -27,7 +27,7 @@ Research only. Nothing here is built into Neomacs.
 - `pool/Pool.tla`: the worker pool of upstream draft PR eval-exec/neomacs#809
   as built (`neomacs-worker-run`, `neomacs-worker-wait`, the serial
   fallback). `MCPool.tla` holds its scenarios.
-- `traces/`: sixteen counterexample traces, as TLC printed them, with local
+- `traces/`: seventeen counterexample traces, as TLC printed them, with local
   paths and timestamps removed.
 - `UPSTREAM-SUMMARY.md`: a short draft of what to take upstream.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
@@ -167,6 +167,8 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | Two attempts by one task, the first clean, the second published with a failed hook and called "applied" (negative control) | Caught when completion is recorded by attempt. A record by task is satisfied by the first attempt and misses it |
 | A before-change hook does something visible and then fails; the worker retries where the text did not change | The hook's effect happens twice, with no text published |
 | Same, retrying only on a revision conflict | Once |
+| Two workers, a before-change hook that does something visible and then waits, the revision checked at the text change, workers retry on any conflict | The proposal dropped at the text change had already run the hook; its retry runs it again |
+| Same, retrying only a proposal refused before any hook | The hook acts once per operation |
 | Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
 | Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 

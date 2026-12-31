@@ -24,6 +24,17 @@ MCPatchTok  == [k \in MCTasks |-> IF k = "w1" THEN "W1" ELSE "W2"]
 
 HookWaits == << Op("wait", None) >>
 
+\* The same race, with a before-change hook that does something a package
+\* could see before it waits, and workers that try again.
+MCObjectsFx == {"fx"}
+HookEffectWaits == << Op("oset", [obj |-> "fx", val |-> "done"]), Op("wait", None) >>
+MCTaskProgRetry ==
+    [k \in MCTasks |-> << Op("snap", None), Op("submit", None), Op("retry", 1) >>]
+\* The hook acts once for the command's edit and once for each worker's
+\* operation, however many attempts that operation takes.
+HookEffects == Cardinality({i \in 1..Len(log) : log[i].kind = "oset" /\ log[i].aux = "fx"})
+OneHookEffectPerOperation == HookEffects <= 1 + Cardinality(MCTasks)
+
 \* Witness: must be VIOLATED.  Publish-time validation drops a proposal the
 \* main isolate had already begun to apply.
 NoPatchAborted == \A k \in MCTasks : pstate[k] # "aborted"

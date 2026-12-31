@@ -64,3 +64,5 @@ patchhook-retry-any-failure-operation-record violates OnePublication
 before-effect-retry-unpublished              violates EffectOnce
 before-effect-retry-conflict-only            pass
 attempt-witness-masked-ack                   violates NoMaskedAck
+race-abort-retry-repeats-hook-effect         violates OneHookEffectPerOperation
+race-retry-rejected-only                     pass
