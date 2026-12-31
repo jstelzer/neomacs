@@ -1,0 +1,17 @@
+# configuration                             expected outcome
+compatible                                 pass
+compatible-queued-submit                   pass
+witness-patch-applied                      violates NoPatchApplied
+witness-patch-rejected                     violates NoPatchRejected
+witness-heap-divergence                    violates NoHeapDivergence
+witness-stale-global                       violates NoStaleGlobal
+control-no-version-check                   violates EditsNotLost
+control-no-version-check-refinement        violates refinement
+open-apply-at-safepoint                    violates NoPreemptionOutsideWaits
+open-apply-at-safepoint-refinement         violates refinement
+open-patch-without-hooks                   violates HookSynchronous
+open-patch-without-hooks-refinement        violates refinement
+open-snapshot-anywhere                     violates SnapshotsConsistent
+open-snapshot-anywhere-refinement          pass
+open-await-not-a-wait                      deadlock
+open-await-not-a-wait-queued-submit        pass
