@@ -48,6 +48,8 @@ CONSTANTS
     \* Open: after which outcomes a worker's "retry" starts again.
     \*   "unpublished": only where the text did not change (rejected,
     \*                  aborted, or failed in a before-change hook).
+    \*   "conflict":    only where the proposal never reached a hook
+    \*                  (rejected or aborted).
     \*   "any-failure": after anything but a clean success.  Negative
     \*                  control: that includes a proposal whose text went in
     \*                  and whose after-change hook then failed.
@@ -101,8 +103,10 @@ wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited,
 VARIABLES
     rev,        \* [buf: changes so far, snap: [Tasks -> the count each snapshot
                 \* was taken at], aba: a proposal was taken up as current
-                \* though the count had moved, clean: tasks one of whose
-                \* proposals changed the text and had its hooks return]
+                \* though the count had moved, att: [Tasks -> which attempt
+                \* this is] (counted only where a log is kept), pubs: the
+                \* <<task, attempt>> pairs that changed the text, clean:
+                \* those whose hooks then returned]
     sched       \* [served: proposals taken up in the present wait,
                 \*  queue: pending proposals in the order submitted]
 
@@ -139,7 +143,8 @@ IsoInit ==
     /\ results = [k \in Tasks |-> <<>>]
     /\ awaited = {}
     /\ cut = [k \in Tasks |-> "clean"]
-    /\ rev = [buf |-> 0, snap |-> [k \in Tasks |-> 0], aba |-> FALSE, clean |-> {}]
+    /\ rev = [buf |-> 0, snap |-> [k \in Tasks |-> 0], aba |-> FALSE,
+              att |-> [k \in Tasks |-> 0], pubs |-> {}, clean |-> {}]
     /\ sched = [served |-> 0, queue |-> <<>>]
 
 -----------------------------------------------------------------------------
@@ -198,6 +203,7 @@ WRetry(k) ==
     /\ IF \/ WCur(k).op = "again"
           \/ RetryOn = "any-failure" /\ pstate[k] # "applied"
           \/ RetryOn = "unpublished" /\ pstate[k] \in {"rejected", "aborted", "failed"}
+          \/ RetryOn = "conflict" /\ pstate[k] \in {"rejected", "aborted"}
        THEN /\ wpc' = [wpc EXCEPT ![k] = WCur(k).arg]
             /\ pstate' = [pstate EXCEPT ![k] = "none"]
        ELSE /\ wpc' = [wpc EXCEPT ![k] = @ + 1]
@@ -441,7 +447,15 @@ Derived ==
                            IF counting /\ snapped(k) THEN rev.buf ELSE rev.snap[k]],
                aba  |-> rev.aba \/ (counting /\ \E k \in Tasks :
                                         began(k) /\ rev.snap[k] # rev.buf),
-               clean |-> rev.clean \cup {k \in Tasks : pstate'[k] = "finished"}]
+               att  |-> [k \in Tasks |->
+                           IF Trace /\ queued(k) THEN rev.att[k] + 1 ELSE rev.att[k]],
+               pubs |-> rev.pubs \cup
+                          {<<k, rev.att[k]>> : k \in {j \in Tasks :
+                              pstate[j] = "applying" /\
+                              pstate'[j] \in {"published", "finished"}}},
+               clean |-> rev.clean \cup
+                          {<<k, rev.att[k]>> : k \in {j \in Tasks :
+                              pstate'[j] = "finished"}}]
     /\ sched' =
          [served |-> IF DrainPolicy # "batch" \/ left THEN 0
                      ELSE IF \E k \in Tasks : taken(k) THEN sched.served + 1
@@ -524,7 +538,18 @@ Settles ==
 NoABA == ~rev.aba
 
 \* "Applied" is said only of a proposal whose hooks returned.
-AppliedMeansComplete == \A k \in Tasks : pstate[k] = "applied" => k \in rev.clean
+\* It is said of this attempt, not of the task.
+AppliedMeansComplete ==
+    \A k \in Tasks : pstate[k] = "applied" => <<k, rev.att[k]>> \in rev.clean
+
+\* The weaker check: some attempt of the task completed.
+AppliedMeansCompleteByTask ==
+    \A k \in Tasks : pstate[k] = "applied" => \E p \in rev.clean : p[1] = k
+
+\* A task that stands for one logical operation changes the text once,
+\* however many attempts it makes.
+OnePublication ==
+    \A k \in Tasks : Cardinality({p \in rev.pubs : p[1] = k}) <= 1
 
 \* A task that keeps trying gets its change in.
 EventuallyApplied ==

@@ -24,6 +24,13 @@ MainTwo  == Prog(<< P("run", "A"), P("run", "B"),
 TasksTwo == [k \in {"A", "B"} |->
                 IF k = "A" THEN << Op("wset", "y") >> ELSE << Op("wread", None) >>]
 
+\* pmap with :fallback t.  The function writes a file and returns a
+\* buffer, which cannot be copied back.
+MainFb  == Prog(<< P("runfb", "A"), P("waitfb", "A"), Op("wait", None) >>)
+TasksFx == [k \in {"A"} |-> << Op("fx", "file"), Op("badret", None) >>]
+\* The same function, given something that cannot be copied in.
+TasksFxArg == [k \in {"A"} |-> << Op("fx", "file"), Op("arg", None) >>]
+
 \* The second task's value does not depend on where it landed.
 BSeesImage == \A i \in 1..Len(obs) : obs[i].task = "B" => obs[i].got.res = "global"
 

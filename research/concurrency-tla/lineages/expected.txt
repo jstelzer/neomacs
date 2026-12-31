@@ -27,3 +27,11 @@ cap-witness-handover                         violates NoHandover
 cap-redelivery                               pass
 cap-control-stale-epoch                      violates OneHolder
 block-witness-sibling-progress               violates NoSiblingProgress
+dynamic-alias                                pass
+dynamic-alias-witness                        violates NoDynamicAliasWrite
+dynamic-alias-control-one-alias              violates LocalPhysics
+publish-completes                            pass
+publish-root-hook-fails                      pass
+publish-root-hook-fails-not-complete         violates AcceptedMeansCompleted
+block-sibling-finishes                       pass
+block-sibling-no-fairness                    violates liveness

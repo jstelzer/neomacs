@@ -58,3 +58,9 @@ patchhook-retry-unpublished-only             pass
 patchhook-retry-any-failure-republishes      violates PublishedOnce
 patchhook-control-dishonest-ack-after-hook   violates AppliedMeansComplete
 patchhook-dishonest-ack-after-hook-old-check pass
+attempt-honest                               pass
+attempt-control-dishonest-second-ack         violates AppliedMeansComplete
+patchhook-retry-any-failure-operation-record violates OnePublication
+before-effect-retry-unpublished              violates EffectOnce
+before-effect-retry-conflict-only            pass
+attempt-witness-masked-ack                   violates NoMaskedAck

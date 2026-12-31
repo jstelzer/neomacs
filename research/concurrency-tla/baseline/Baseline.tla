@@ -107,13 +107,20 @@ Space(th) == IF CopyObjects THEN th ELSE MainThread
 
 Advanced(th) == [stack EXCEPT ![th][Depth(th)].pc = @ + 1]
 
+\* Does the operation f is at raise an error?  "sigset" is an error raised
+\* only once the variable has been set: code that fails on some calls and
+\* not on others.
+Raises(f) ==
+    \/ f.prog[f.pc].op = "signal"
+    \/ f.prog[f.pc].op = "sigset" /\ global # GlobalInit
+
 \* After this step, is the activation still in a run with no wait in it?
 \* A hook that has finished leaves the edit it belongs to unfinished.
 OpenAfter(th) ==
     LET f == Top(th)
         n == IF f.prog[f.pc].op = "loop" THEN f.prog[f.pc].arg ELSE f.pc + 1
     IN
-    IF f.prog[f.pc].op = "signal"
+    IF Raises(f)
     THEN LET g == IF f.kind = "hook" THEN stack[th][Depth(th) - 1] ELSE f IN
          IF g.handlers = <<>> THEN None
          ELSE IF g.prog[g.handlers[Len(g.handlers)].pc].op \in Blocking THEN None
@@ -222,7 +229,7 @@ Exec(th) ==
           /\ stack' = Advanced(th)
           /\ UNCHANGED <<binds, global, curbuf, text, point, started, armed, heap>>
        \* Lisp with no effect this model tracks.
-       \/ /\ o = "nop"
+       \/ /\ o = "nop" \/ (o = "sigset" /\ ~Raises(Top(th)))
           /\ stack' = Advanced(th)
           /\ UNCHANGED <<binds, global, curbuf, text, point, log, started, armed, heap>>
        \* The command loop: go round again.
@@ -246,7 +253,7 @@ Exec(th) ==
        \* before-change-error-prevents-edit, after-change-error-leaves-edit:
        \* the text has changed or not according to which hook it was.
        \* timer-error-is-contained: the code waiting on a timer goes on.
-       \/ /\ o = "signal"
+       \/ /\ Raises(Top(th))
           /\ LET d == IF Top(th).kind = "hook" THEN Depth(th) - 1 ELSE Depth(th)
                  f == stack[th][d]
              IN

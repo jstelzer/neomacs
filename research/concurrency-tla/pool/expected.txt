@@ -6,3 +6,5 @@ fallback-sets-global                         violates FallbackAgrees
 fallback-refinement                          pass
 owner-state-persists                         violates BSeesImage
 owner-state-fresh                            pass
+fallback-result-refused-reruns               violates EffectOnce
+fallback-argument-refused-runs-once          pass

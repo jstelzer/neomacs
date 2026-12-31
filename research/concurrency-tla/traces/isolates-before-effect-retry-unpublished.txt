@@ -1,0 +1,1062 @@
+Error: Invariant EffectOnce is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 0],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 1,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "none"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 0]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 2: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 0],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "none"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 1]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 3: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 0],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "none"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 4: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "pending"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 5: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 1,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 6: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 7: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "init"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 1,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "hook",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 1,
+           prog |->
+               << [op |-> "oset", arg |-> [obj |-> "fx", val |-> "done"]],
+                  [op |-> "signal", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "clean"]
+/\ log = <<>>
+/\ global = "global"
+
+State 8: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 1,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "hook",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "oset", arg |-> [obj |-> "fx", val |-> "done"]],
+                  [op |-> "signal", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 9: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 3,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 10: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "failed"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 11: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "failed"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 3]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 12: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "none"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 1]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 13: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 1],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "none"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 14: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 2],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "pending"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 15: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 2],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 1,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "none"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 16: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 2],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 17: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 2],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 1,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "hook",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 1,
+           prog |->
+               << [op |-> "oset", arg |-> [obj |-> "fx", val |-> "done"]],
+                  [op |-> "signal", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+State 18: <IsoNext line 469, col 12 to line 469, col 29 of module Isolates>
+/\ wlog = <<>>
+/\ rev = [ att |-> [w1 |-> 2],
+  clean |-> {},
+  snap |-> [w1 |-> 0],
+  buf |-> 0,
+  aba |-> FALSE,
+  pubs |-> {} ]
+/\ heap = [main |-> [fx |-> "done"]]
+/\ binds = [main |-> <<>>]
+/\ text = [b1 |-> <<>>]
+/\ stack = [ main |->
+      << [ kind |-> "thread",
+           id |-> "main",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "nop", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "w1"],
+                  [op |-> "wait", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "timer",
+           id |-> "w1",
+           ph |-> 1,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "setbuf", arg |-> "b1"],
+                  [op |-> "append", arg |-> "W"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ],
+         [ kind |-> "hook",
+           id |-> "w1",
+           ph |-> 0,
+           bindBase |-> 0,
+           pc |-> 2,
+           prog |->
+               << [op |-> "oset", arg |-> [obj |-> "fx", val |-> "done"]],
+                  [op |-> "signal", arg |-> "none"] >>,
+           savedBuf |-> "b1",
+           handlers |-> <<>> ] >> ]
+/\ bufLeak = FALSE
+/\ point = [b1 |-> 0]
+/\ wheap = [w1 |-> [fx |-> "init"]]
+/\ preempted = FALSE
+/\ armed = {}
+/\ arrived = {}
+/\ curbuf = [main |-> "b1"]
+/\ awaited = {}
+/\ started = {"main"}
+/\ wglobal = [w1 |-> "global"]
+/\ pstate = [w1 |-> "applying"]
+/\ results = [w1 |-> <<>>]
+/\ running = "main"
+/\ sched = [served |-> 0, queue |-> <<>>]
+/\ base = [w1 |-> <<>>]
+/\ done = {}
+/\ wpc = [w1 |-> 2]
+/\ midSnap = FALSE
+/\ open = "w1"
+/\ cut = [w1 |-> "moved"]
+/\ log = << [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "none",
+     kind |-> "before-error",
+     aux |-> "none",
+     actor |-> "w1",
+     thread |-> "main" ],
+   [ val |-> "done",
+     kind |-> "oset",
+     aux |-> "fx",
+     actor |-> "w1",
+     thread |-> "main" ] >>
+/\ global = "global"
+
+18 states generated, 18 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 18.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).

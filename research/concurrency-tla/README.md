@@ -27,6 +27,9 @@ Research only. Nothing here is built into Neomacs.
 - `pool/Pool.tla`: the worker pool of upstream draft PR eval-exec/neomacs#809
   as built (`neomacs-worker-run`, `neomacs-worker-wait`, the serial
   fallback). `MCPool.tla` holds its scenarios.
+- `traces/`: sixteen counterexample traces, as TLC printed them, with local
+  paths and timestamps removed.
+- `UPSTREAM-SUMMARY.md`: a short draft of what to take upstream.
 - `*/expected.txt`, `run.sh`: every configuration and the verdict TLC must
   give.
 
@@ -161,6 +164,9 @@ Results, one scenario, one worker, one buffer (`isolates/expected.txt`):
 | A worker that retries after anything but a clean success, an after-change hook fails | The text went in, the worker is told the hook failed, it retries, and the text goes in twice |
 | Same, retrying only where the text did not change | Once |
 | "Applied" said of a proposal whose after-change hook failed (negative control) | Caught by a check that the hooks returned. The earlier check, which looked only for the token in the text, passes it |
+| Two attempts by one task, the first clean, the second published with a failed hook and called "applied" (negative control) | Caught when completion is recorded by attempt. A record by task is satisfied by the first attempt and misses it |
+| A before-change hook does something visible and then fails; the worker retries where the text did not change | The hook's effect happens twice, with no text published |
+| Same, retrying only on a revision conflict | Once |
 | Buffer snapshot taken some time after the Lisp values are copied (as the RFC has it) | The task starts from Lisp values and text that the parent never held at once |
 | Buffer snapshot taken with the copy, at the spawn | One moment of the parent. In this scenario the proposal is then always rejected: the parent has moved on |
 
@@ -259,6 +265,12 @@ workers; none for a proposal by itself.
 | A wait takes up at most one and may then end, any order | No | Yes |
 | Same, in order submitted | Yes | Yes |
 | The first row, with strong fairness assumed for every action (the only policy tried that way) | Yes | Yes |
+
+Fairness, exactly: each worker action is strongly fair, leaving a wait and
+running a timer are weakly fair, a proposal by itself has none. The count of
+proposals served is one number that is reset whenever any wait is left, so a
+wait inside a hook resets the budget of the wait around it: the result is
+for waits that are not nested. "The timer runs" means it is dispatched.
 
 So in this scenario the bound gives the command loop and the timer their
 turn, and the order gives each proposal its turn. Neither does the other's
@@ -426,7 +438,25 @@ What this says:
   the pair deadlocks, and with a queued one the wait returns before the
   proposal is settled.
 
-Limits: no errors, cancellation, timeouts or quit; no transfer refusals; one
+Added after reading `isolate.rs` (`run_call`) and the walk in `transfer.rs`:
+
+| Scenario | Result |
+|---|---|
+| With `:fallback t`, a function acts outside its heap and returns something that cannot be copied back | It runs in the worker, the result is refused, and it runs again on the main isolate: the effect happens twice |
+| Same function, an argument that cannot be copied | Refused before anything runs; it runs once, serially |
+
+Predicted from the source and not modelled, because a model would only
+restate the reading: `(eq c c)` on one cons passed twice is `t` serially and
+`nil` on a worker, since arguments are copied one by one and shared structure
+is duplicated; and an argument mutated between the call and the wait is seen
+by the serial task, which keeps references and applies at the wait, and not
+by the worker, which copied at the call. `transfer.rs` refuses a string with
+text properties; the description says they are dropped.
+
+**None of this section has been run.** Building the pull request's branch
+to run these probes was not done.
+
+Limits: no errors, cancellation, timeouts or quit; one
 variable; a task is at most two operations. Cancelling a running task
 leaves whatever it had set in its owner, which is the persistence case and
 is not separately modelled.
@@ -472,7 +502,9 @@ Results (`lineages/expected.txt`):
 | Negative control: by handle, storage given back when its maker retires | A handle in flight points at reclaimed storage |
 | The capability goes root to child to child; messages may be delivered again | One holder at a time, by epoch |
 | Negative control: an old message is honoured | Two holders |
-| One lineage blocks on a message that never comes | Its sibling finishes |
+| One lineage blocks on a message that never comes | Its sibling can finish; with each lineage's own steps weakly fair it does finish, and without that assumption it need not |
+| An alias made after the fork (`setq z x`), written through one name | Seen through all three names in that lineage, nowhere else |
+| A publication is accepted and the root's hook for it then fails | The text is in and nothing acknowledged is lost. "Accepted" does not mean the root's hook returned |
 
 What this says about the candidate:
 
@@ -508,7 +540,15 @@ Limits of this model:
 - Publication is the whole buffer against one revision, to the root only.
   No sibling-to-sibling publication, no merge, no retry.
 - A child forked mid-command inherits pending hooks, not a continuation:
-  bindings, handlers and the rest of the command are not modelled.
+  bindings, handlers and the rest of the command are not modelled. "Between
+  commands" here means only that no edit's hook is owed. A cut is the
+  values, the buffer and the owed hooks, and the two mid-command policies
+  tried (drop them, inherit them) are not every policy.
+- "Only the root acts outside" silently drops the effect a child's hook
+  asked for. Refusing it, or sending the request to the root, are not
+  compared.
+- `OneHolder` is at most one holder. It says nothing about the capability
+  being available, and there is no recovery if its holder retires.
 - One capability, no external resource behind it, no effect through it.
 - Messages are never lost and never reordered in a way that matters here;
   only capability messages can be delivered twice. No bounded queues, no

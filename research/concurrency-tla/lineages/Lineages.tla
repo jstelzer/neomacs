@@ -42,6 +42,8 @@ CONSTANTS
     InPlace,        \* a mutation writes the shared version
     PublishChecked, \* FALSE: publication overwrites whatever the root has
     Reclaim,        \* "last-ref" | "eager": when its creator retires
+    RootHookFails,  \* Open, not a control: the root's hook for a published
+                    \* edit raises an error
     AcceptStale,    \* an old capability message is honoured
     Redeliver       \* a capability message may be delivered again
 
@@ -62,7 +64,8 @@ VARIABLES
                 \* not yet run there
     hooked,     \* [Lineages -> tokens]: edits whose hook has run there, or
                 \* in an ancestor before the fork
-    ext,        \* Seq([eff, by]): effects outside every lineage
+    ext,        \* Seq([eff, by, ok]): hooks that acted outside every
+                \* lineage, and whether each then returned
     rootrev, forkrev,
     pubres,     \* [Lineages -> "none" | "accepted" | "rejected"]
     acked,      \* tokens whose publication was acknowledged
@@ -70,7 +73,8 @@ VARIABLES
     capmsgs,    \* capability transfers in flight: [to, epoch]
     has, seen,  \* who holds the capability; the newest epoch each has seen
     obs,        \* Seq([l, name, val]): what each lineage read
-    hist,       \* [Lineages -> set of [view, text]]: every state it has been in
+    hist,       \* [Lineages -> set of [view, text, due]]: every state it has
+                \* been in
     origin      \* [Lineages -> set of [view, text]]: what it started from, once born
 
 core == <<live, pc, view, expect, store, creator, reclaimed, text, hookdue,
@@ -80,7 +84,9 @@ core == <<live, pc, view, expect, store, creator, reclaimed, text, hookdue,
 Alive(l) == live[l] = "live"
 Ended(l) == pc[l] > Len(Prog[l])
 Cur(l)   == Prog[l][pc[l]]
-Snap(l)  == [view |-> view[l], text |-> text[l]]
+\* What a fork takes: the values, the buffer, and which hooks are owed.
+\* Bindings, handlers and the rest of a command are not in this model.
+Snap(l)  == [view |-> view[l], text |-> text[l], due |-> hookdue[l]]
 Toks(s)  == {s[i] : i \in 1..Len(s)}
 Aliases(l, n) == {m \in Names : view[l][m] = view[l][n]}
 
@@ -105,7 +111,7 @@ Init ==
     /\ has = [l \in Lineages |-> l = Root]
     /\ seen = [l \in Lineages |-> 0]
     /\ obs = <<>>
-    /\ hist = [l \in Lineages |-> IF l = Root THEN {[view |-> InitVid, text |-> <<>>]} ELSE {}]
+    /\ hist = [l \in Lineages |-> IF l = Root THEN {[view |-> InitVid, text |-> <<>>, due |-> {}]} ELSE {}]
     /\ origin = [l \in Lineages |-> {}]
 
 -----------------------------------------------------------------------------
@@ -141,7 +147,7 @@ ForkText(c) ==
     /\ hookdue' = [hookdue EXCEPT ![c] = IF ChildContinues THEN hookdue[p] ELSE {}]
     /\ hooked' = [hooked EXCEPT ![c] = hooked[p]]
     /\ forkrev' = [forkrev EXCEPT ![c] = IF p = Root THEN rootrev ELSE forkrev[p]]
-    /\ origin' = [origin EXCEPT ![c] = {[view |-> view[c], text |-> text[p]]}]
+    /\ origin' = [origin EXCEPT ![c] = {[view |-> view[c], text |-> text[p], due |-> hookdue[p]]}]
     /\ UNCHANGED <<pc, view, expect, store, creator, reclaimed, ext, rootrev,
                    pubres, acked, msgs, capmsgs, has, seen, obs>>
 
@@ -173,6 +179,16 @@ Set(l) ==
     /\ UNCHANGED <<live, reclaimed, text, hookdue, hooked, ext, rootrev,
                    forkrev, pubres, acked, msgs, capmsgs, has, seen, obs, origin>>
 
+\* (setq M N): M now names what N names.
+Alias(l) ==
+    /\ Ready(l) /\ Cur(l).op = "alias"
+    /\ view' = [view EXCEPT ![l][Cur(l).arg.m] = view[l][Cur(l).arg.n]]
+    /\ expect' = [expect EXCEPT ![l][Cur(l).arg.m] = expect[l][Cur(l).arg.n]]
+    /\ Advance(l)
+    /\ UNCHANGED <<live, store, creator, reclaimed, text, hookdue, hooked, ext,
+                   rootrev, forkrev, pubres, acked, msgs, capmsgs, has, seen, obs,
+                   origin>>
+
 Get(l) ==
     /\ Ready(l) /\ Cur(l).op = "get"
     /\ obs' = Append(obs, [l |-> l, name |-> Cur(l).arg,
@@ -199,7 +215,9 @@ RunHook(l) ==
          /\ hookdue' = [hookdue EXCEPT ![l] = @ \ {t}]
          /\ hooked' = [hooked EXCEPT ![l] = @ \cup {t}]
          /\ ext' = IF ExtPolicy = "inherit" \/ l = Root
-                   THEN Append(ext, [eff |-> t, by |-> l]) ELSE ext
+                   THEN Append(ext, [eff |-> t, by |-> l,
+                                     ok |-> ~(RootHookFails /\ l = Root /\ t \in acked)])
+                   ELSE ext
     /\ UNCHANGED <<live, pc, view, expect, store, creator, reclaimed, text,
                    rootrev, forkrev, pubres, acked, msgs, capmsgs, has, seen,
                    obs, origin>>
@@ -308,21 +326,32 @@ ReclaimVersion ==
 Step ==
     \/ \E l \in Lineages :
           \/ ForkValues(l) \/ ForkText(l)
-          \/ Set(l) \/ Get(l) \/ Edit(l) \/ RunHook(l) \/ Publish(l)
+          \/ Set(l) \/ Alias(l) \/ Get(l) \/ Edit(l) \/ RunHook(l) \/ Publish(l)
           \/ Send(l) \/ Recv(l) \/ Xfer(l) \/ Hold(l) \/ Retire(l)
     \/ DeliverCap \/ ReclaimVersion
 
 \* Every state a lineage is in goes into its history.
+Remember ==
+    hist' = [l \in Lineages |->
+               IF live'[l] = "live"
+               THEN hist[l] \cup {[view |-> view'[l], text |-> text'[l],
+                                   due |-> hookdue'[l]]}
+               ELSE hist[l]]
+
 Next ==
-    \/ /\ Step
-       /\ hist' = [l \in Lineages |->
-                     IF live'[l] = "live"
-                     THEN hist[l] \cup {[view |-> view'[l], text |-> text'[l]]}
-                     ELSE hist[l]]
-    \/ /\ ~ENABLED Step
-       /\ UNCHANGED <<core, hist>>
+    \/ Step /\ Remember
+    \/ ~ENABLED Step /\ UNCHANGED <<core, hist>>
+
+\* One lineage's own steps, its birth included.
+Own(l) ==
+    \/ ForkValues(l) \/ ForkText(l)
+    \/ Set(l) \/ Alias(l) \/ Get(l) \/ Edit(l) \/ RunHook(l) \/ Publish(l)
+    \/ Send(l) \/ Recv(l) \/ Xfer(l) \/ Hold(l) \/ Retire(l)
 
 LSpec == Init /\ [][Next]_<<core, hist>>
+
+\* Each lineage that can step does.  Nothing is assumed about messages.
+FairLSpec == LSpec /\ \A l \in Lineages : WF_<<core, hist>>(Own(l) /\ Remember)
 
 -----------------------------------------------------------------------------
 (* What the issue asks to be checked. *)
@@ -355,10 +384,19 @@ NoDuplicateEffect ==
 \* run there, or in an ancestor before the fork.
 HooksAccounted ==
     \A l \in Lineages :
-        (Alive(l) /\ hookdue[l] = {} /\ l # Root) => Toks(text[l]) \subseteq hooked[l]
+        (Alive(l) /\ hookdue[l] = {}) => Toks(text[l]) \subseteq hooked[l]
 
-\* An acknowledged publication is in the root's buffer.
+\* An acknowledged publication is in the root's buffer.  "Acknowledged"
+\* here means the text was accepted.  It is said before the root's hook
+\* for that text has run.
 NoLostPublished == acked \subseteq Toks(text[Root])
+
+\* The stronger reading of an acknowledgment: the root's hook for the text
+\* ran and returned.
+AcceptedMeansCompleted ==
+    hookdue[Root] = {} =>
+        \A t \in acked : \E i \in 1..Len(ext) :
+            ext[i].eff = t /\ ext[i].by = Root /\ ext[i].ok
 
 OneHolder == Cardinality({l \in Lineages : has[l]}) <= 1
 

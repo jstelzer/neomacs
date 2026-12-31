@@ -13,12 +13,23 @@ S(n, v) == Op("set", [n |-> n, v |-> v])
 G(n) == Op("get", n)
 E(t) == Op("edit", t)
 
+Reads(l, n) == {obs[i].val : i \in {j \in 1..Len(obs) : obs[j].l = l /\ obs[j].name = n}}
+
 \* Aliases: the child writes through x and reads through y; the parent and
 \* the sibling read.
 AliasProgs == Progs(<< G("x"), S("z", "pz"), G("y") >>,
                     << S("x", "c1"), G("y"), G("x") >>,
                     << G("x"), G("y") >>)
 AliasFork == At(1, 1)
+
+\* An alias made after the fork: the child points z at the cons x names,
+\* writes through z and reads through x and y.
+DynProgs == Progs(<< G("x") >>,
+                  << Op("alias", [m |-> "z", n |-> "x"]), S("z", "v"), G("x"), G("y") >>,
+                  << G("x") >>)
+DynFork == At(1, 1)
+\* Witness: must be VIOLATED.
+NoDynamicAliasWrite == ~("v" \in Reads("c1", "x") /\ "v" \in Reads("c1", "y"))
 
 \* A fork while the parent is changing a value and its buffer.
 CutProgs == Progs(<< S("x", "a"), E("t1"), S("x", "b"), E("t2") >>, << G("x") >>, <<>>)
@@ -51,7 +62,9 @@ CapFork == At(1, 1)
 BlockProgs == Progs(<<>>, << Op("recv", "z") >>, << S("x", "c2"), G("x") >>)
 BlockFork == At(1, 1)
 
-Reads(l, n) == {obs[i].val : i \in {j \in 1..Len(obs) : obs[j].l = l /\ obs[j].name = n}}
+
+\* The sibling that has work to do finishes it.
+SiblingFinishes == <>(pc["c2"] > Len(Prog["c2"]))
 
 \* Witnesses: must be VIOLATED.
 \* The child saw its own write through the other alias.
