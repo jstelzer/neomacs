@@ -244,7 +244,7 @@ workers; none for a proposal by itself.
 | Same, in order submitted | Yes | No |
 | A wait takes up at most one and may then end, any order | No | Yes |
 | Same, in order submitted | Yes | Yes |
-| Any of these, with strong fairness assumed for every action | Yes | Yes |
+| The first row, with strong fairness assumed for every action (the only policy tried that way) | Yes | Yes |
 
 So in this scenario the bound gives the command loop and the timer their
 turn, and the order gives each proposal its turn. Neither does the other's
