@@ -40,9 +40,18 @@ CONSTANTS
     \* Open: whether task-await on the main isolate is a wait in the GNU
     \* sense, one that runs timers and applies proposals.
     AwaitRunsCallbacks,
-    \* Open: whether a wait may end while a proposal is still pending.  TRUE:
-    \* it may not, as a GNU wait runs the timers that are due.
-    WaitDrains,
+    \* Open: what a wait owes the proposals that are pending.
+    \*   "none":  nothing; it may end with proposals pending.
+    \*   "all":   it may not end while any is pending.
+    \*   "batch": it takes up at most Batch of them and may then end.
+    DrainPolicy, Batch,
+    \* Open: whether proposals are taken up in the order they were submitted.
+    Fifo,
+    \* How the revision is told.  "counter": a count of changes, as the ABI
+    \* has it.  "text": the text equals the snapshot; no count is kept, so
+    \* scenarios that never end stay finite.  "text-counted": compared by
+    \* text, with the count kept beside it to show where the two differ.
+    Stamp,
     \* Open: whether the revision is checked again at the moment the text is
     \* changed.  FALSE: only when the main isolate takes the proposal up,
     \* before the before-change hooks run.
@@ -80,6 +89,17 @@ VARIABLES
 wvars == <<wpc, wheap, wglobal, base, pstate, wlog, midSnap, results, awaited,
            cut>>
 
+\* Two variables no action writes for itself: Derived, below, sets them
+\* from what the step did.
+VARIABLES
+    rev,        \* [buf: changes so far, snap: [Tasks -> the count each snapshot
+                \* was taken at], aba: a proposal was taken up as current
+                \* though the count had moved]
+    sched       \* [served: proposals taken up in the present wait,
+                \*  queue: pending proposals in the order submitted]
+
+all == <<vars, wvars, rev, sched>>
+
 PatchProg(k) == << Op("setbuf", PatchBuf[k]), Op(PatchKind[k], PatchTok[k]) >>
 \* What a worker can be told.  "applied": the text changed and the hooks
 \* returned.  "hookfailed": the text changed and an after-change hook
@@ -92,10 +112,12 @@ WDone(k) == wpc[k] > Len(TaskProg[k])
 WCur(k)  == TaskProg[k][wpc[k]]
 WEntry(k, kind, val, aux) == [task |-> k, kind |-> kind, val |-> val, aux |-> aux]
 
-\* The revision stamp, modelled as: the text is what the task snapshotted.
-\* The ABI's stamp is a counter, and would refuse text that has changed and
-\* changed back.  So this check accepts proposals the ABI would reject.
-Current(k) == base[k] = text[PatchBuf[k]]
+\* Is the task's snapshot still the present revision?  By text, a buffer
+\* that has changed and changed back counts as current; the ABI's counter
+\* would refuse it.
+Current(k) ==
+    IF Stamp = "counter" THEN rev.snap[k] = rev.buf
+    ELSE base[k] = text[PatchBuf[k]]
 
 IsoInit ==
     /\ Init
@@ -109,6 +131,8 @@ IsoInit ==
     /\ results = [k \in Tasks |-> <<>>]
     /\ awaited = {}
     /\ cut = [k \in Tasks |-> "clean"]
+    /\ rev = [buf |-> 0, snap |-> [k \in Tasks |-> 0], aba |-> FALSE]
+    /\ sched = [served |-> 0, queue |-> <<>>]
 
 -----------------------------------------------------------------------------
 (* The worker isolate.  Nothing here holds or waits for the Lisp lock. *)
@@ -178,6 +202,11 @@ WorkerAct(k) == WStep(k) \/ WSubmit(k) \/ WResume(k) \/ WRetry(k)
 
 InPatch(th) == Top(th).kind = "timer" /\ Top(th).id \in Tasks
 
+\* May the main isolate take proposal k up now?
+TakeOK(k) ==
+    /\ DrainPolicy = "batch" => sched.served < Batch
+    /\ IF Fifo THEN sched.queue # <<>> /\ Head(sched.queue) = k ELSE TRUE
+
 \* May a timer or a proposal run at this point of th's wait?
 CallbacksAllowed(th) ==
     IF AwaitRunsCallbacks \/ CurOp(th).op # "wait" THEN TRUE
@@ -219,6 +248,7 @@ MainExec(th) ==
 BeginApply(th, k) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ pstate[k] = "pending"
+    /\ TakeOK(k)
     /\ ApplyAtSafepoint \/ CurOp(th).op = "wait"
     /\ CallbacksAllowed(th)
     /\ ~CheckVersion \/ Current(k) \/ RebaseOnReject
@@ -235,6 +265,7 @@ BeginApply(th, k) ==
 BeginReject(th, k) ==
     /\ Holds(th) /\ ~AtEnd(th)
     /\ pstate[k] = "pending"
+    /\ TakeOK(k)
     /\ ApplyAtSafepoint \/ CurOp(th).op = "wait"
     /\ CallbacksAllowed(th)
     /\ CheckVersion /\ ~Current(k) /\ ~RebaseOnReject
@@ -346,8 +377,9 @@ MainFire(th, tm) ==
 \* the value shows which buffer state the worker saw.
 MainFinishWait(th) ==
     /\ Holds(th) /\ ~AtEnd(th) /\ CurOp(th).op = "wait"
-    /\ WaitDrains =>
-          ~(CallbacksAllowed(th) /\ \E k \in Tasks : pstate[k] = "pending")
+    /\ \/ DrainPolicy = "none"
+       \/ ~(CallbacksAllowed(th) /\ \E k \in Tasks : pstate[k] = "pending")
+       \/ DrainPolicy = "batch" /\ sched.served >= Batch
     /\ WaitRunsDueTimers => ~(CallbacksAllowed(th) /\ armed # {})
     /\ FinishWait(th)
     /\ IF CurOp(th).arg = None
@@ -364,7 +396,7 @@ IsoFinished ==
     /\ UNCHANGED vars
     /\ UNCHANGED wvars
 
-IsoNext ==
+IsoStep ==
     \/ \E th \in Threads :
           \/ MainExec(th) \/ MainPop(th) \/ MainFinishWait(th)
           \/ MainEdit(th) \/ PatchBegin(th) \/ PatchPublish(th)
@@ -379,23 +411,57 @@ IsoNext ==
     \/ \E k \in Tasks : WorkerAct(k)
     \/ IsoFinished
 
-IsoSpec == IsoInit /\ [][IsoNext]_<<vars, wvars>>
+Derived ==
+    LET counting   == Stamp # "text"
+        snapped(k) == /\ wpc'[k] # wpc[k]
+                      /\ IF wpc[k] = 0 THEN SnapAtSpawn
+                         ELSE /\ ~SnapAtSpawn
+                              /\ wpc[k] <= Len(TaskProg[k])
+                              /\ TaskProg[k][wpc[k]].op = "snap"
+        taken(k)   == pstate[k] = "pending" /\ pstate'[k] \in {"applying", "rejecting"}
+        began(k)   == pstate[k] = "pending" /\ pstate'[k] = "applying"
+        queued(k)  == pstate[k] # "pending" /\ pstate'[k] = "pending"
+        left       == \E th \in Threads :
+                         /\ Depth(th) > 0 /\ Len(stack'[th]) = Depth(th)
+                         /\ ~AtEnd(th) /\ CurOp(th).op = "wait"
+                         /\ stack'[th][Depth(th)].pc # Top(th).pc
+    IN
+    /\ rev' = [buf  |-> IF counting /\ text' # text THEN rev.buf + 1 ELSE rev.buf,
+               snap |-> [k \in Tasks |->
+                           IF counting /\ snapped(k) THEN rev.buf ELSE rev.snap[k]],
+               aba  |-> rev.aba \/ (counting /\ \E k \in Tasks :
+                                        began(k) /\ rev.snap[k] # rev.buf)]
+    /\ sched' =
+         [served |-> IF DrainPolicy # "batch" \/ left THEN 0
+                     ELSE IF \E k \in Tasks : taken(k) THEN sched.served + 1
+                     ELSE sched.served,
+          queue  |-> IF ~Fifo THEN <<>>
+                     ELSE LET kept == SelectSeq(sched.queue, LAMBDA k : ~taken(k))
+                              new  == {k \in Tasks : queued(k)}
+                          IN IF new = {} THEN kept
+                             ELSE Append(kept, CHOOSE k \in new : TRUE)]
+
+IsoNext == IsoStep /\ Derived
+
+IsoSpec == IsoInit /\ [][IsoNext]_all
+
+\* Fairness is asked of an action together with what it does to the
+\* derived variables.
+F(A) == A /\ Derived
 
 \* The same, where the system does not simply stop while a step is possible.
-FairIsoSpec == IsoSpec /\ WF_<<vars, wvars>>(IsoNext)
+FairIsoSpec == IsoSpec /\ WF_all(IsoNext)
 
 \* Fairness for each proposal by itself.  Weak: it is settled if it can be
 \* settled from some point on without interruption.  Strong: if it can be
 \* settled again and again.
-WeakSettleSpec ==
-    FairIsoSpec /\ \A k \in Tasks : WF_<<vars, wvars>>(Settle(k))
-StrongSettleSpec ==
-    FairIsoSpec /\ \A k \in Tasks : SF_<<vars, wvars>>(Settle(k))
+WeakSettleSpec   == FairIsoSpec /\ \A k \in Tasks : WF_all(F(Settle(k)))
+StrongSettleSpec == FairIsoSpec /\ \A k \in Tasks : SF_all(F(Settle(k)))
 
 \* A worker that can step again and again does step.  It needs the strong
 \* form because a snapshot can be taken only while the main isolate is
 \* between runs of Lisp.
-FairWorkers == \A k \in Tasks : SF_<<vars, wvars>>(WorkerAct(k))
+FairWorkers == \A k \in Tasks : SF_all(F(WorkerAct(k)))
 WorkerSpec == FairIsoSpec /\ FairWorkers
 RetrySpec  == StrongSettleSpec /\ FairWorkers
 
@@ -403,11 +469,11 @@ RetrySpec  == StrongSettleSpec /\ FairWorkers
 LeaveWait  == \E th \in Threads : MainFinishWait(th)
 RunTimer(tm) == \E th \in Threads : MainFire(th, tm)
 LoopWeakSpec ==
-    WorkerSpec /\ WF_<<vars, wvars>>(LeaveWait)
-               /\ \A tm \in Timers : WF_<<vars, wvars>>(RunTimer(tm))
+    WorkerSpec /\ WF_all(F(LeaveWait)) /\ \A tm \in Timers : WF_all(F(RunTimer(tm)))
 LoopStrongSpec ==
-    WorkerSpec /\ SF_<<vars, wvars>>(LeaveWait)
-               /\ \A tm \in Timers : SF_<<vars, wvars>>(RunTimer(tm))
+    WorkerSpec /\ SF_all(F(LeaveWait)) /\ \A tm \in Timers : SF_all(F(RunTimer(tm)))
+LoopStrongSettleSpec ==
+    LoopStrongSpec /\ \A k \in Tasks : SF_all(F(Settle(k)))
 
 -----------------------------------------------------------------------------
 (***************************************************************************)
@@ -442,6 +508,9 @@ AwaitedTaskSettled ==
 Settles ==
     \A k \in Tasks :
         (pstate[k] = "pending") ~> (pstate[k] \in Settled)
+
+\* The text check never accepted a proposal the counter would have refused.
+NoABA == ~rev.aba
 
 \* A task that keeps trying gets its change in.
 EventuallyApplied ==

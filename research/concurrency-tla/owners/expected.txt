@@ -7,9 +7,30 @@ opposite-requests                            deadlock
 opposite-requests-reentrant                  violates NoPreemptionOutsideWaits
 opposite-requests-reentrant-refinement       violates refinement
 request-read-twice                           violates RepeatableReads
+request-read-twice-serializable              violates Serializable
 request-read-twice-refinement                pass
 lease-read-twice                             pass
+request-copy-twice                           violates Serializable
+request-copy-twice-refinement                pass
+lease-copy-twice                             pass
 lease-opposite                               deadlock
 lease-write                                  violates HooksAccounted
 lease-write-refinement                       violates refinement
 control-serve-anywhere                       violates PeerRunsIsolated
+serve-hook-waits                             pass
+serve-before-hook-fails                      pass
+serve-before-hook-fails-witness              violates NoServeFailed
+serve-after-hook-fails                       pass
+serve-after-hook-fails-witness               violates NoServeHookFailed
+global-free                                  violates Serializable
+global-free-refinement                       pass
+global-lock                                  pass
+cells-opposite-order-block                   deadlock
+cells-same-order-block                       pass
+cells-opposite-order-retry                   deadlock
+cells-opposite-order-retry-repeats-effect    violates NoRepeatedEffect
+cells-opposite-order-reject                  violates NoRejectedAccess
+loop-request-starves                         violates liveness
+loop-request-strong-fairness                 pass
+loop-drain-serves                            pass
+loop-drain-starves-command-loop              violates liveness

@@ -2,12 +2,15 @@
 # Run every configuration and compare TLC's verdict with expected.txt.
 # Usage: run.sh /path/to/tla2tools.jar [directory ...]   (v1.7.4,
 # sha256 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88)
+# Set TLC_LOGS to a directory to keep each configuration's TLC output there,
+# counterexample traces included, as <directory>-<configuration>.log.
 set -euo pipefail
 jar="${1:?path to tla2tools.jar}"
 shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [[ $# -gt 0 ]] || set -- baseline isolates owners
 out="$(mktemp -d)"
+[[ -z "${TLC_LOGS:-}" ]] || mkdir -p "$TLC_LOGS"
 status=0
 for dir in "$@"; do
   while read -r name verdict detail; do
@@ -30,6 +33,7 @@ for dir in "$@"; do
     else
       got="ERROR"
     fi
+    [[ -z "${TLC_LOGS:-}" ]] || cp "$log" "$TLC_LOGS/"
     want="$verdict${detail:+ $detail}"
     states="$(grep -o "[0-9]* distinct states found" "$log" | tail -1 | awk '{print $1}')"
     if [[ "$got" == "$want" ]]; then mark=ok; else mark=MISMATCH; status=1; fi

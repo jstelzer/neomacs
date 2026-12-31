@@ -45,3 +45,12 @@ patchhook-after-waits                        pass
 patchhook-witness-failed                     violates NoPatchFailed
 patchhook-witness-hook-failed                violates NoPatchHookFailed
 patchhook-control-dishonest-ack              violates AckMatchesEffect
+aba-text-accepts                             violates NoABA
+aba-text-refinement                          pass
+aba-counter-refuses                          pass
+stream-batch-fifo                            pass
+stream-batch-no-fifo-starves-proposal        violates liveness
+stream-batch-no-fifo-loop-and-timer          pass
+stream-all-starves-proposal                  violates liveness
+stream-all-fifo-settles                      pass
+stream-all-fifo-starves-command-loop         violates liveness
