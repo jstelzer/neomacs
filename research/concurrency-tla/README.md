@@ -451,7 +451,7 @@ Added after reading `isolate.rs` (`run_call`) and the walk in `transfer.rs`:
 
 ### Run on a build of #809
 
-`oracle/worker-pool.el`, fifteen probes, run three times on a release build of
+`oracle/worker-pool.el`, fifteen probes, run four times on a release build of
 `ea7f5e8904` with `--features worker-isolates` (macOS 27.3.1, arm64,
 `-Q --batch`, a pool of two). Output: `oracle/worker-pool.neo809.out`. There is
 no GNU side: the API is Neomacs's own.
@@ -476,10 +476,10 @@ no GNU side: the API is Neomacs's own.
 | Four 0.4 s tasks through `neomacs-worker-pmap`, two owners | 1.6 s |
 | The same four, all started and then waited for | 0.8 s |
 
-Every prediction made from the source held. The three runs agree except on
-owner state, which is the probe that is supposed to vary: counting an
-earlier run of the same file, two runs of four saw both values and two saw
-only `left-by-first`. The model's `fallback-reads-global`,
+Every prediction made from the source held. The four runs agree except on
+owner state, which is the probe that is supposed to vary: two runs saw both
+values and two saw only `left-by-first`. The saved output is one of the
+runs that saw both. The model's `fallback-reads-global`,
 `fallback-sets-global`, `owner-state-persists` and
 `fallback-result-refused-reruns` each now have an observation beside them.
 

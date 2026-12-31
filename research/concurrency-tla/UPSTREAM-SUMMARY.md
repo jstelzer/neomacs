@@ -31,7 +31,7 @@ beside it does what the reference does.
 
 Fifteen probes were then run on a release build of `ea7f5e8904` with
 `--features worker-isolates` (macOS 27.3.1, arm64, `-Q --batch`, pool of two),
-three times. They are `oracle/worker-pool.el`; the output is
+four times. The four runs agree on every probe but the owner-state one. They are `oracle/worker-pool.el`; the output is
 `oracle/worker-pool.neo809.out`. Each compares
 `neomacs-worker-call`/`neomacs-worker-wait*` on a worker with the same form
 under `neomacs-worker--force-serial`.
