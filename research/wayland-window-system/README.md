@@ -1,0 +1,161 @@
+# What Neomacs tells Lisp about its window system on Wayland
+
+Working notes and probes for upstream issue
+[#1743](https://github.com/eval-exec/neomacs/issues/1743) (EWM, the Emacs
+Wayland Manager, does not work) and the wider question behind it. This branch
+is a staging area on a fork. Nothing here is proposed for upstream as it
+stands.
+
+Every statement below is marked with how it is known:
+
+- **read**: from source I opened, at the commit named.
+- **run (macOS)**: executed on macOS 27.3, arm64, Neomacs 0.0.24 and the GNU
+  oracle (`macos-ns`). Batch mode only.
+- **not run**: nothing on Linux has been executed yet. That is what the
+  scripts are for.
+
+## The question
+
+GNU Emacs picks its window system when it is configured. An X build provides
+the feature `x` and `window-system` is `x`. A pure-GTK build (`--with-pgtk`),
+the one that runs natively on Wayland, provides `pgtk` and `window-system` is
+`pgtk`. Packages test either one to learn where they are running.
+
+Neomacs is one Linux binary. It picks Wayland or X11 when it starts
+(`docs/faq.md`: Wayland first when `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` is
+set). Its window system is `neo` (read: `lisp/term/neo-win.el`,
+`lisp/frame.el`).
+
+So a package that asks "is this the Wayland build?" in GNU's terms gets "no"
+from Neomacs, also when Neomacs is on Wayland.
+
+## What is established
+
+1. **EWM refuses any window system but `pgtk` and `pwayl`.** Read:
+   `lisp/ewm-frame.el:111-126` at EWM `cdc46d5`:
+
+   ```elisp
+   (defconst ewm--managed-window-systems '(pgtk pwayl) ...)
+   (defun ewm--window-system ()
+     (or (seq-find #'featurep ewm--managed-window-systems)
+         (error "EWM requires a pgtk or native-Wayland Emacs build")))
+   ```
+
+   The same list decides which frames EWM manages
+   (`ewm--output-managed-p`, by `framep-on-display`) and which frames and
+   terminals it deletes at exit (`ewm.el:786-800`).
+
+2. **Neomacs provides neither feature, and no `neo` feature.** Run (macOS),
+   `ewm-start.sh check`:
+
+   ```
+   managed window systems EWM accepts: (pgtk pwayl)
+   feature this editor provides among them: nil
+   (featurep (quote neo)): nil
+   ```
+
+   Read: `crates/neovm-value/src/system_vocab/c_features.rs` lists `pgtk` as
+   `NotBuilt`, for the reason "this port has no X/GTK/PGTK/W32/NS/Haiku/Android
+   terminal -- ledger 189 measured GNU's seventh-window-system branch and
+   declined it". Whether a Linux GUI session provides `neo` is not run.
+
+3. **EWM already supports a second window system.** Read: `pwayl` is "a
+   native-Wayland (+ Skia) Emacs build". GTK-only steps are behind
+   `ewm--gtk-backed-p`, which is `(featurep 'pgtk)`. So the list is EWM's
+   extension point, and a third entry is a change of the kind EWM has made
+   before.
+
+4. **EWM's Lisp calls nothing that Neomacs lacks and GNU has.** Run (macOS): I
+   read all 3,610 lines of `lisp/*.el` as data, collected every symbol in
+   function position, and compared `fboundp` in Neomacs and in the oracle. The
+   two lists of unbound names are identical. This is the macOS surface; the
+   Linux surface is not run. It says nothing about EWM's module, which is
+   Rust and was not built.
+
+5. **On Linux, Neomacs exposes GNU's X function surface without the `x`
+   feature.** Read: `crates/neovm-eval/src/emacs_core/lisp/provide_coupled_vars/mod.rs`.
+   The `x-*` C variables are bound "because the oracle reference binary is
+   built with X", and `(fboundp 'x-create-frame)` is `t`. The same comment
+   calls the resulting contradiction with `lisp/cus-start.el` "ledger 179/189's
+   open structural item". Upstream knows this question is open.
+
+6. **The Linux oracle cannot observe PGTK.** Read:
+   `scripts/ci/build-gnu-oracle.sh` configures `--with-x-toolkit=gtk3`
+   (profile `linux-gtk3`). `scripts/ci/check-gnu-oracle.sh` lists `PGTK` among
+   the features it forbids. Anything said about how a PGTK Emacs behaves is
+   therefore UNATTESTED under AGENTS.md section 1, until the project has a
+   PGTK profile.
+
+7. **EWM cannot be run inside a desktop session.** Read: its README, "Must run
+   from TTY (no nested mode)". The probe runs under COSMIC. EWM itself needs a
+   text console.
+
+## What to run on a Wayland machine
+
+Build first (Arch packages are in `docs/building.md`):
+
+```bash
+cargo xtask fresh-build --release
+```
+
+**Step 1, inside the desktop session.** Records what each editor reports.
+
+```bash
+research/wayland-window-system/run-probes.sh
+```
+
+It probes Neomacs on Wayland, Neomacs forced to X11 (if the session has
+Xwayland), and the `emacs` on `PATH` if there is one. Each GUI run opens a
+window for about a second. Records go to `out/`, and the script prints the
+differences.
+
+The GNU Emacs a distribution ships is a hint, not the oracle. Its record
+starts with its version and configuration, so the comparison names what it
+was made with. Arch's `emacs-wayland` package should be a PGTK build (from
+memory, not checked); its version is whatever the distribution carries.
+
+**Step 2, batch, anywhere.** The first blocker, with no EWM needed:
+
+```bash
+research/wayland-window-system/ewm-start.sh check
+```
+
+**Step 3, from a text console.** Builds EWM at the pinned commit and starts
+it in Neomacs the way EWM's own `compositor/test.sh` does:
+
+```bash
+research/wayland-window-system/ewm-start.sh fetch    # clone and build, any terminal
+research/wayland-window-system/ewm-start.sh start    # Ctrl-Alt-F3, log in, run this
+```
+
+The log is `tmp/ewm-neomacs.log`. Expect it to stop at the error in item 1.
+What comes after that error is unknown, and is the point of the exercise.
+`fetch` needs EWM's build dependencies (Smithay: libseat, libinput, udev,
+GBM and friends); I have not built it and the list is not checked.
+
+## The decision this is heading for
+
+Not mine to make here, and not made. The options as I see them:
+
+- **A. Neomacs stays `neo`, and provides the feature `neo`.** Packages that
+  want to support it add it to their list, as EWM did for `pwayl`. Honest, and
+  in line with the recorded decision in item 2. Costs a patch per package.
+- **B. Neomacs answers `pgtk` when it is on Wayland.** Packages work
+  unchanged, and every GTK assumption behind `(featurep 'pgtk)` becomes a lie
+  Neomacs has to keep up. EWM would call GDK through `window-id`
+  (`ewm.el:708-716`). The issue thread already rejects this for EWM.
+- **C. Neomacs answers a runtime question GNU never had to ask.** Something
+  like a function that says which display protocol this frame is on, in
+  addition to A. New surface, so it needs a name nothing else uses.
+
+A and C are compatible. Step 1's records decide how much B would have to
+fake.
+
+## Not done
+
+- Nothing has run on Linux.
+- EWM's module has not been built or loaded.
+- The GNU PGTK source (`src/pgtkterm.c`, `src/pgtkfns.c`, `lisp/term/pgtk-win.el`
+  at the pinned commit) has not been read yet. Items 1 to 7 cite Neomacs and
+  EWM source only.
+- No internet search for prior art yet (AGENTS.md section 4).
