@@ -15,6 +15,8 @@
 #   NEOMACS_BIN  Neomacs to run (default: target/release/neomacs).
 #   EWM_DIR      Where EWM is cloned (default: ~/.cache/neomacs-research/ewm).
 #                Must not be inside this repository.
+#   NO_NEO_PATCH    fetch: leave EWM's list of window systems as published.
+#   NO_NEO_SNIPPET  load, start: do not load ewm-neo.el before EWM.
 set -euo pipefail
 
 ewm_commit=cdc46d5a642a413cb6966c66f01965701c08c71f
@@ -81,6 +83,11 @@ libdisplay_info_shim() {
 
 module="$ewm/compositor/target/release/libewm_core.so"
 
+# PROTOTYPE: ewm-neo.el replaces one EWM function so that EWM pairs Neomacs
+# frames with their surfaces.  It must be loaded before EWM.
+snippet=()
+[[ -n "${NO_NEO_SNIPPET:-}" ]] || snippet=(-l "$here/ewm-neo.el")
+
 case "${1:-}" in
   fetch)
     fetch
@@ -101,7 +108,8 @@ case "${1:-}" in
     # inside a desktop session.  Shows whether the module loads in Neomacs and
     # whether EWM now finds a window system it accepts.
     [[ -f "$module" ]] || fetch
-    EWM_MODULE_PATH="$module" "$neomacs" -Q --batch -L "$ewm/lisp" --eval '
+    EWM_MODULE_PATH="$module" "$neomacs" -Q --batch -L "$ewm/lisp" \
+      ${snippet[@]+"${snippet[@]}"} --eval '
 (progn
   (princ (format "(featurep (quote neo)) before load: %S\n" (featurep (quote neo))))
   (condition-case err
@@ -111,7 +119,9 @@ case "${1:-}" in
         (princ (format "(ewm--window-system): %S\n"
                        (condition-case e (ewm--window-system) (error (list (quote signalled) e)))))
         (princ (format "(ewm-running): %S\n"
-                       (condition-case e (ewm-running) (error (list (quote signalled) e))))))
+                       (condition-case e (ewm-running) (error (list (quote signalled) e)))))
+        (princ (format "ewm--on-make-frame replaced by ewm-neo.el: %S\n"
+                       (get (quote ewm--on-make-frame) (quote ewm-neo)))))
     (error (princ (format "loading ewm signalled: %S\n" err)))))'
     ;;
   start)
@@ -127,11 +137,12 @@ case "${1:-}" in
     exec "$neomacs" --fg-daemon -Q \
       -L "$ewm/lisp" \
       --eval '(setq load-prefer-newer t)' \
+      ${snippet[@]+"${snippet[@]}"} \
       -l ewm \
       -f ewm-start-module >"$log" 2>&1
     ;;
   *)
-    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

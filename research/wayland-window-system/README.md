@@ -194,6 +194,16 @@ Two changes, both marked `PROTOTYPE` where they are made:
 - **EWM:** `ewm-start.sh fetch` adds `neo` to `ewm--managed-window-systems` in
   its clone (`NO_NEO_PATCH=1` leaves EWM as published).
 
+A third change came later, from the issue thread, and is not in the results
+below:
+
+- **EWM, at load:** `ewm-start.sh load` and `start` load `ewm-neo.el` before
+  EWM. It replaces EWM's private `ewm--on-make-frame` so that a hidden frame
+  is not paired with a surface, the rule EWM applies to pgtk only. It is the
+  workaround posted in the issue, which its author ran with EWM's suite. It
+  needs a Neomacs with upstream #1775; `NO_NEO_SNIPPET=1` leaves it out. Not
+  run through this script.
+
 Rebuild (`cargo xtask fresh-build --release`), then in order:
 
 ```bash
