@@ -57,10 +57,20 @@ What this changes:
   PGTK and Neomacs on X11 give a string. EWM reads it (`ewm.el:714`), behind
   its GTK check.
 
-Not yet known from this run: the value of `(featurep 'x)` and
-`(featurep 'neo)` in each record (they did not differ between Neomacs's two
-records, so they are not in the printed differences), and the GNU build's
-exact version.
+Values that matched across the records, from a second look at the files:
+
+- `emacs-version` is `"31.1"` in all five. The GNU build is the same release
+  as the oracle, configured differently, so still a hint.
+- `(featurep 'neo)` is `nil` in all five, including the Neomacs GUI session
+  on Wayland. No package can detect Neomacs with `featurep`.
+- `(featurep 'x)` is `nil` in all five. **On X11, Neomacs has `window-system`
+  `x` without the feature `x`.** Neomacs's own table
+  (`c_features.rs`, row `x`) records that GNU provides `x` at
+  `src/xfns.c:10498` under `HAVE_X_WINDOWS` and that this port does not. I
+  have not opened `xfns.c` myself. If the table is right, no GNU build can be
+  in that state.
+- `(fboundp 'x-create-frame)` is `t` in all five, GNU PGTK included.
+- GNU PGTK's `outer-window-id` is not a string; only its `window-id` is.
 
 ## What is established
 
