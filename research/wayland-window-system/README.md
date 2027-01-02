@@ -11,8 +11,10 @@ Every statement below is marked with how it is known:
 - **read**: from source I opened, at the commit named.
 - **run (macOS)**: executed on macOS 27.3, arm64, Neomacs 0.0.24 and the GNU
   oracle (`macos-ns`). Batch mode only.
-- **not run**: not executed. The first section below is the one Linux run
-  so far; the EWM scripts have not been run.
+- **run (Linux)**: executed on one Arch Linux machine with one output. The
+  probes ran inside its COSMIC session (Wayland with Xwayland); EWM was
+  built and loaded there, and started from a text console.
+- **not run**: not executed.
 
 ## The question
 
@@ -100,7 +102,8 @@ Values that matched across the records, from a second look at the files:
    Read: `crates/neovm-value/src/system_vocab/c_features.rs` lists `pgtk` as
    `NotBuilt`, for the reason "this port has no X/GTK/PGTK/W32/NS/Haiku/Android
    terminal -- ledger 189 measured GNU's seventh-window-system branch and
-   declined it". Whether a Linux GUI session provides `neo` is not run.
+   declined it". Run (Linux): before the prototype, `(featurep 'neo)` was
+   `nil` in a Neomacs GUI session on Wayland too (first-run section above).
 
 3. **EWM already supports a second window system.** Read: `pwayl` is "a
    native-Wayland (+ Skia) Emacs build". GTK-only steps are behind
@@ -113,7 +116,7 @@ Values that matched across the records, from a second look at the files:
    function position, and compared `fboundp` in Neomacs and in the oracle. The
    two lists of unbound names are identical. This is the macOS surface; the
    Linux surface is not run. It says nothing about EWM's module, which is
-   Rust and was not built.
+   Rust; that was built and loaded later (prototype section below).
 
 5. **On Linux, Neomacs exposes GNU's X function surface without the `x`
    feature.** Read: `crates/neovm-eval/src/emacs_core/lisp/provide_coupled_vars/mod.rs`.
@@ -171,10 +174,13 @@ research/wayland-window-system/ewm-start.sh fetch    # clone and build, any term
 research/wayland-window-system/ewm-start.sh start    # Ctrl-Alt-F3, log in, run this
 ```
 
-The log is `tmp/ewm-neomacs.log`. Expect it to stop at the error in item 1.
-What comes after that error is unknown, and is the point of the exercise.
-`fetch` needs EWM's build dependencies (Smithay: libseat, libinput, udev,
-GBM and friends); I have not built it and the list is not checked.
+The log is `tmp/ewm-neomacs.log`. `fetch` now applies the prototype's patch
+to EWM by default, and with it `start` gets past the error in item 1; the
+results are in the prototype section below. With `NO_NEO_PATCH=1`, EWM as
+published should stop at that error (not run on Linux; `check` shows the same
+test failing). `fetch` needs EWM's build dependencies (Smithay: libseat,
+libinput, udev, GBM and friends). It built on the Arch machine; the package
+list is not written down.
 
 ## Prototype: option A, far enough to see what breaks next
 
@@ -198,8 +204,8 @@ research/wayland-window-system/ewm-start.sh start   # from a TTY
 
 `load` does not start the compositor and is safe inside a desktop session.
 Run on macOS: the changed Lisp file loads and `(featurep 'neo)` is then `t`;
-the EWM patch changes the one line. Not run: the rebuilt dump, the module,
-and everything on Linux.
+the EWM patch changes the one line. Run on Linux: all three stages, results
+below.
 
 ### Result so far (Arch Linux, same machine as the probe run)
 
@@ -277,8 +283,14 @@ fake.
 
 ## Not done
 
-- On Linux, only `run-probes.sh` has run, on one machine.
-- EWM's module has not been built or loaded.
+- Everything on Linux has run on one machine, with one output.
+- EWM in Neomacs is started, not used: the list under "Not exercised" above
+  is all still open.
+- The same EWM commit has not been run under GNU PGTK on that machine, so
+  the journal lines above have no baseline.
+- EWM as published (`NO_NEO_PATCH=1`) has not been started on Linux.
+- Whether an oracle test compares `features`, which `(provide 'neo)` changes,
+  is not checked.
 - The GNU PGTK source (`src/pgtkterm.c`, `src/pgtkfns.c`, `lisp/term/pgtk-win.el`
   at the pinned commit) has not been read yet. Items 1 to 7 cite Neomacs and
   EWM source only.
