@@ -212,6 +212,9 @@ below.
 `ewm-start.sh fetch` built EWM's module at `cdc46d5` with the one-line patch.
 Arch's libdisplay-info is 0.4.0 and EWM's locked bindings ask for less than
 0.4.0, so the script presented it as 0.3.99; the build and link succeeded.
+That shows the 0.3 bindings link against 0.4. It does not show that EWM reads
+monitor data correctly through them: the one check so far is that the single
+output below came up at its own mode.
 
 `ewm-start.sh load`, batch, on the rebuilt Neomacs:
 

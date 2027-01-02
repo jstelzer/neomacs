@@ -35,12 +35,15 @@ fetch() {
     git clone https://codeberg.org/ezemtsov/ewm.git "$ewm"
   fi
   git -C "$ewm" fetch --quiet origin
+  # Undo the patch below before moving to the pinned commit: git refuses to
+  # switch commits over a modified file that differs between them, which is
+  # what a changed ewm_commit meets in a clone an earlier run patched.
+  git -C "$ewm" checkout --quiet -- lisp/ewm-frame.el
   git -C "$ewm" checkout --quiet "$ewm_commit"
   [[ "$(git -C "$ewm" rev-parse HEAD)" == "$ewm_commit" ]]
   # PROTOTYPE: let EWM manage `neo' frames.  One list decides which window
-  # systems EWM accepts (lisp/ewm-frame.el:111).  Reset first so this is
-  # repeatable.  NO_NEO_PATCH=1 leaves EWM as published.
-  git -C "$ewm" checkout --quiet -- lisp/ewm-frame.el
+  # systems EWM accepts (lisp/ewm-frame.el:111).  The file is as published
+  # here, so this is repeatable.  NO_NEO_PATCH=1 leaves it that way.
   if [[ -z "${NO_NEO_PATCH:-}" ]]; then
     sed -i.orig "s/^(defconst ewm--managed-window-systems '(pgtk pwayl)$/(defconst ewm--managed-window-systems '(pgtk pwayl neo)/" \
       "$ewm/lisp/ewm-frame.el"
@@ -119,6 +122,7 @@ case "${1:-}" in
     [[ -f "$module" ]] || fetch
     export EWM_MODULE_PATH="$module"
     export RUST_LOG="${RUST_LOG:-ewm=debug,smithay=warn}"
+    mkdir -p "$(dirname "$log")"
     echo "log: $log"
     exec "$neomacs" --fg-daemon -Q \
       -L "$ewm/lisp" \
