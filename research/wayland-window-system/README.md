@@ -176,6 +176,31 @@ What comes after that error is unknown, and is the point of the exercise.
 `fetch` needs EWM's build dependencies (Smithay: libseat, libinput, udev,
 GBM and friends); I have not built it and the list is not checked.
 
+## Prototype: option A, far enough to see what breaks next
+
+Two changes, both marked `PROTOTYPE` where they are made:
+
+- **Neomacs:** `lisp/term/neo-preload.el` gains `(provide 'neo)`. That file is
+  in the dump, so the feature exists in every session, batch included, as
+  GNU's C-provided window-system features do. It adds an entry to `features`
+  that GNU does not have; whether an oracle test compares that list is not
+  checked.
+- **EWM:** `ewm-start.sh fetch` adds `neo` to `ewm--managed-window-systems` in
+  its clone (`NO_NEO_PATCH=1` leaves EWM as published).
+
+Rebuild (`cargo xtask fresh-build --release`), then in order:
+
+```bash
+research/wayland-window-system/ewm-start.sh fetch   # clone, patch, build the module
+research/wayland-window-system/ewm-start.sh load    # batch: does the module load, does EWM accept neo
+research/wayland-window-system/ewm-start.sh start   # from a TTY
+```
+
+`load` does not start the compositor and is safe inside a desktop session.
+Run on macOS: the changed Lisp file loads and `(featurep 'neo)` is then `t`;
+the EWM patch changes the one line. Not run: the rebuilt dump, the module,
+and everything on Linux.
+
 ## The decision this is heading for
 
 Not mine to make here, and not made. The options as I see them:

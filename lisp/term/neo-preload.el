@@ -12,6 +12,13 @@
 
 ;;; Code:
 
+;; PROTOTYPE (research/wayland-window-system, issue 1743).  Each GNU window
+;; system provides a feature named after itself from C, in every session of
+;; that build, batch included (`x' at src/xfns.c, `pgtk' at src/pgtkterm.c).
+;; Packages use it to learn what they are running in before any frame exists.
+;; Neomacs provided none, so nothing could ask "is this Neomacs?".
+(provide 'neo)
+
 ;; GNU's X-capable build preloads this binding from term/x-win.el.  Neomacs
 ;; recognizes the same power-management keysym, so its dumped global map must
 ;; expose the same command even before the GUI terminal layer is loaded.
