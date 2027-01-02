@@ -13,17 +13,24 @@
 #
 # Environment:
 #   NEOMACS_BIN  Neomacs to run (default: target/release/neomacs).
-#   EWM_DIR      Where EWM is cloned (default: tmp/ewm in this repository).
+#   EWM_DIR      Where EWM is cloned (default: ~/.cache/neomacs-research/ewm).
+#                Must not be inside this repository.
 set -euo pipefail
 
 ewm_commit=cdc46d5a642a413cb6966c66f01965701c08c71f
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 neomacs="${NEOMACS_BIN:-$repo/target/release/neomacs}"
-ewm="${EWM_DIR:-$repo/tmp/ewm}"
+# Outside this repository: cargo refuses to build a package that sits under
+# another workspace's root and is not a member of it.
+ewm="${EWM_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/neomacs-research/ewm}"
 log="$repo/tmp/ewm-neomacs.log"
 
 fetch() {
+  case "$ewm/" in
+    "$repo"/*) echo "EWM_DIR must be outside $repo" >&2; exit 1 ;;
+  esac
+  mkdir -p "$(dirname "$ewm")"
   if [[ ! -d "$ewm/.git" ]]; then
     git clone https://codeberg.org/ezemtsov/ewm.git "$ewm"
   fi
@@ -97,7 +104,7 @@ case "${1:-}" in
       -f ewm-start-module >"$log" 2>&1
     ;;
   *)
-    sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
