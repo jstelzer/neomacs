@@ -218,8 +218,44 @@ ewm loaded, module feature ewm-core: t
 
 So: the `neo` feature is in the dump, **EWM's Rust dynamic module loads in
 Neomacs**, all of EWM's Lisp loads, and EWM now accepts the window system.
-The first blocker from the issue is gone with one line on each side. The
-compositor has not been started; that is `ewm-start.sh start` from a TTY.
+The first blocker from the issue is gone with one line on each side.
+
+### EWM runs in Neomacs
+
+`ewm-start.sh start` from a text console on the same machine (one 3840x2160
+output on DP-1). The compositor started inside the Neomacs process, took the
+display, and Neomacs drew a frame on it. A browser (Vivaldi) was then
+launched in the session and appeared inside it, as reported by the person at
+the machine. From the session's journal, for the Neomacs process:
+
+```
+Starting EWM with DRM backend (module mode)
+libseat session opened, seat: seat0
+Wayland socket: wayland-1
+Connecting display: DP-1 3840x2160@60Hz
+Notified systemd that compositor is ready
+Tracking Emacs PID: ...
+New toplevel 1 (neomacs)
+Surface 1 is an Emacs surface
+Placed Emacs frame 1 on DP-1 as FramePlacement { output: "DP-1", ... floating: false, ... }
+New toplevel 2 (vivaldi-stable)
+```
+
+54 journal lines in the first two minutes. The ones that read like problems:
+
+- `error spawning xwayland-satellite, disabling integration`: that program is
+  not installed on the machine. EWM's X11 client support, unrelated to Neomacs.
+- `Unable to become drm master, assuming unprivileged mode`, and
+  `Failed to destroy old mode property blob`: one each, at DRM start.
+- `surface missing from known popups`: twice, after the browser opened.
+- `output DP-1 running faster than expected, throttling vblanks`: once.
+
+None of these is attributed yet. They have not been compared with the same
+session under GNU PGTK.
+
+Not exercised: keyboard focus moving between Neomacs and a client, EWM's
+prefix-key interception, input methods, clipboard, multiple outputs, floating
+frames, frame creation and deletion, and a clean exit.
 
 ## The decision this is heading for
 
