@@ -201,6 +201,26 @@ Run on macOS: the changed Lisp file loads and `(featurep 'neo)` is then `t`;
 the EWM patch changes the one line. Not run: the rebuilt dump, the module,
 and everything on Linux.
 
+### Result so far (Arch Linux, same machine as the probe run)
+
+`ewm-start.sh fetch` built EWM's module at `cdc46d5` with the one-line patch.
+Arch's libdisplay-info is 0.4.0 and EWM's locked bindings ask for less than
+0.4.0, so the script presented it as 0.3.99; the build and link succeeded.
+
+`ewm-start.sh load`, batch, on the rebuilt Neomacs:
+
+```
+(featurep (quote neo)) before load: t
+ewm loaded, module feature ewm-core: t
+(ewm--window-system): neo
+(ewm-running): nil
+```
+
+So: the `neo` feature is in the dump, **EWM's Rust dynamic module loads in
+Neomacs**, all of EWM's Lisp loads, and EWM now accepts the window system.
+The first blocker from the issue is gone with one line on each side. The
+compositor has not been started; that is `ewm-start.sh start` from a TTY.
+
 ## The decision this is heading for
 
 Not mine to make here, and not made. The options as I see them:
