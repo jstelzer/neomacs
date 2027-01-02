@@ -11,8 +11,8 @@ Every statement below is marked with how it is known:
 - **read**: from source I opened, at the commit named.
 - **run (macOS)**: executed on macOS 27.3, arm64, Neomacs 0.0.24 and the GNU
   oracle (`macos-ns`). Batch mode only.
-- **not run**: nothing on Linux has been executed yet. That is what the
-  scripts are for.
+- **not run**: not executed. The first section below is the one Linux run
+  so far; the EWM scripts have not been run.
 
 ## The question
 
@@ -23,11 +23,44 @@ the one that runs natively on Wayland, provides `pgtk` and `window-system` is
 
 Neomacs is one Linux binary. It picks Wayland or X11 when it starts
 (`docs/faq.md`: Wayland first when `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` is
-set). Its window system is `neo` (read: `lisp/term/neo-win.el`,
-`lisp/frame.el`).
+set). On Wayland its window system is `neo`; on X11 it is `x` (observed, see
+the next section).
 
 So a package that asks "is this the Wayland build?" in GNU's terms gets "no"
 from Neomacs, also when Neomacs is on Wayland.
+
+## Observed on Linux (first run)
+
+Arch Linux, COSMIC, a Wayland session with Xwayland. `run-probes.sh`, all five
+records written. The GNU Emacs is the distribution's PGTK build (its feature
+line has `PGTK`, `GTK3`, `NATIVE_COMP`), so it is a hint and not the oracle.
+
+| | GNU PGTK | Neomacs on Wayland | Neomacs on X11 |
+|---|---|---|---|
+| `window-system`, `framep`, `terminal-live-p` | `pgtk` | `neo` | `x` |
+| `(featurep 'pgtk)`, `'gtk`, `'cairo` | `t` | `nil` | `nil` |
+| `pgtk-*` functions and variables probed | bound | unbound | unbound |
+| `x-selection-*`, `x-window-property`, `x-send-client-message` | unbound | bound | bound |
+| `(x-server-vendor)` | not fboundp | signals `error` | `"The X.Org Foundation"` |
+| `window-id` frame parameter | string | symbol | string |
+| `terminal-name` | | `wayland-*` | `:N` |
+
+What this changes:
+
+- **Neomacs already answers with a GNU window system when one fits.** On X11
+  it is `x`. On Wayland it is `neo`. I had written that it is `neo`
+  everywhere; that was wrong.
+- **On Wayland, Neomacs is shaped like GNU's X build with no X server.** The
+  `x-*` functions are bound and the `pgtk-*` ones are not. `x-server-vendor`
+  is callable and signals.
+- **The `window-id` frame parameter is not a string on Wayland.** Both GNU
+  PGTK and Neomacs on X11 give a string. EWM reads it (`ewm.el:714`), behind
+  its GTK check.
+
+Not yet known from this run: the value of `(featurep 'x)` and
+`(featurep 'neo)` in each record (they did not differ between Neomacs's two
+records, so they are not in the printed differences), and the GNU build's
+exact version.
 
 ## What is established
 
@@ -153,7 +186,7 @@ fake.
 
 ## Not done
 
-- Nothing has run on Linux.
+- On Linux, only `run-probes.sh` has run, on one machine.
 - EWM's module has not been built or loaded.
 - The GNU PGTK source (`src/pgtkterm.c`, `src/pgtkfns.c`, `lisp/term/pgtk-win.el`
   at the pinned commit) has not been read yet. Items 1 to 7 cite Neomacs and
