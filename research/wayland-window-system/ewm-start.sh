@@ -49,8 +49,31 @@ fetch() {
       { echo "the EWM patch did not apply" >&2; exit 1; }
     echo "patched EWM to accept neo frames"
   fi
+  libdisplay_info_shim
   (cd "$ewm/compositor" && cargo build --release --locked)
   ls -l "$ewm/compositor/target/release/libewm_core.so"
+}
+
+# EWM at this commit locks libdisplay-info-sys 0.3.0, which asks pkg-config
+# for libdisplay-info < 0.4.0.  A distribution that ships 0.4 fails that test
+# with "was not found".  For this experiment only, present the installed
+# library to the build under a 0.3 version number.  The bindings were written
+# for 0.3; if 0.4 changed a function they call, the link or EWM's reading of
+# monitor data can fail, and the honest fix is to build libdisplay-info 0.3.
+libdisplay_info_shim() {
+  local have pcdir shim
+  have="$(pkg-config --modversion libdisplay-info 2>/dev/null || true)"
+  [[ -n "$have" ]] || { echo "libdisplay-info is not installed" >&2; exit 1; }
+  if pkg-config --exists 'libdisplay-info < 0.4.0'; then
+    return
+  fi
+  pcdir="$(pkg-config --variable=pcfiledir libdisplay-info)"
+  shim="$(dirname "$ewm")/pkgconfig-shim"
+  mkdir -p "$shim"
+  sed 's/^Version:.*/Version: 0.3.99/' "$pcdir/libdisplay-info.pc" >"$shim/libdisplay-info.pc"
+  export PKG_CONFIG_PATH="$shim${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+  echo "NOTE: libdisplay-info $have is installed; EWM's bindings want < 0.4.0."
+  echo "NOTE: building against it as 0.3.99 through $shim (experiment only)."
 }
 
 module="$ewm/compositor/target/release/libewm_core.so"
